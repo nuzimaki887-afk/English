@@ -4,20 +4,20 @@ An AP Human Geography mini-lesson by Sai and Allen on Topic 3.4 (types of diffus
 
 Chapters:
 0:00 Intro
-0:23 What you'll learn
-0:42 The hook
-1:15 The timeline
-1:53 The four types
-2:23 Relocation
-2:53 Contagious
-3:26 Hierarchical
-3:59 Stimulus
-4:29 Before vs. after the internet
-4:55 Time-space convergence
-5:19 Effects on culture
-5:56 Your turn
-6:19 Answers
-6:49 Wrap-up
+0:27 What you'll learn
+0:46 The hook
+1:18 The timeline
+1:56 The four types
+2:26 Relocation
+2:57 Contagious
+3:33 Hierarchical
+4:06 Stimulus
+4:36 Before vs. after the internet
+5:02 Time-space convergence
+5:27 Effects on culture
+6:03 Your turn
+6:26 Answers
+6:56 Wrap-up
 
 Photo credits (all free to reuse, from Wikimedia Commons):
 - Seoul at dusk: Takipoint123, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Seoul_night_skyline_2018.jpg
@@ -30,4 +30,4 @@ Photo credits (all free to reuse, from Wikimedia Commons):
 - Earth, day and night (NASA): NASA's Scientific Visualization Studio - USRA/Kel Elkins, University of Maryland/Zhuosen Wang, Leidos/Miguel Román, SSAI, Public domain, https://commons.wikimedia.org/wiki/File:SOS_-_Day-Night_cycle_with_Blue_Marble_and_Black_Marble_Nightlights_(SVS5477_-_day-night_KSC_SOS_stills_00297).png
 - K-pop random play dance, Helsinki (2025): Matthäus Gehägeberg, CC BY 4.0, https://commons.wikimedia.org/wiki/File:K-Pop_Random_Play_Dance_in_Helsinki_2025.jpg
 
-Sound effects and drawings made for this video.
+World map data: Natural Earth (public domain). Sound effects and drawings made for this video.
