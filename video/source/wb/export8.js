@@ -1,8 +1,8 @@
-// Exports the timeline after a render: where each of Sai's clips goes, and the full script timing.
-//   node export6.js  ->  voice_cues6.json, timing6.json
+// Exports the timeline after a render: where each recorded line goes, and the full script timing.
+//   node export8.js  ->  voice_cues8.json, timing8.json
 const fs = require("fs");
 const { SCRIPT, TONES, sceneTiming, beatSeconds, voiceOf } = require("./script.js");
-const { offsets, total } = JSON.parse(fs.readFileSync("offsets5.json"));
+const { offsets, total } = JSON.parse(fs.readFileSync("offsets8.json"));
 const lines = [], timing = [];
 for (const s of SCRIPT) {
 	const t = sceneTiming(s);
@@ -14,6 +14,6 @@ for (const s of SCRIPT) {
 	});
 	timing.push({ id: s.id, title: s.title, start: +offsets[s.id].toFixed(3), dur: Math.round(t.duration * 30) / 30, beats });
 }
-fs.writeFileSync("voice_cues6.json", JSON.stringify({ total, lines }));
-fs.writeFileSync("timing6.json", JSON.stringify(timing, null, 1));
+fs.writeFileSync("voice_cues8.json", JSON.stringify({ total, lines }));
+fs.writeFileSync("timing8.json", JSON.stringify(timing, null, 1));
 console.log("lines", lines.length, "total", total.toFixed(2));

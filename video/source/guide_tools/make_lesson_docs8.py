@@ -15,7 +15,7 @@ TITLE = "From Seoul to the World: How K-pop Spread Across the Globe"
 NAMES = "Sai Htoo and Allen Fayson"
 import json
 WB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "wb")
-TC = json.load(open(os.path.join(WB, "timing6_class.json"))); TY = json.load(open(os.path.join(WB, "timing6.json")))
+TC = json.load(open(os.path.join(WB, "timing8_class.json"))); TY = json.load(open(os.path.join(WB, "timing8.json")))
 def mmss(s): s = int(round(s)); return f"{s // 60}:{s % 60:02d}"
 def ch(i, data=TC): return next(x for x in data if x["id"] == i)["start"]
 CLEN = TC[-1]["start"] + TC[-1]["dur"]; YLEN = TY[-1]["start"] + TY[-1]["dur"]
@@ -31,6 +31,20 @@ def new_doc(margins=0.9):
     for s in d.sections:
         s.left_margin = s.right_margin = Inches(margins); s.top_margin = s.bottom_margin = Inches(0.75)
     return d
+
+
+# Word's schema wants the children of <w:tblPr> in a fixed order, and the stock template leaves out the zoom percent.
+TBLPR_ORDER = ["tblStyle", "tblpPr", "tblOverlap", "bidiVisual", "tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc",
+               "tblCellSpacing", "tblInd", "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook", "tblCaption", "tblDescription"]
+def save_doc(d, path):
+    for tblPr in d.element.iter(qn("w:tblPr")):
+        last = {e.tag: e for e in tblPr}  # one of each kind; a later setting (the fixed layout) replaces an earlier one
+        kids = sorted(last.values(), key=lambda e: TBLPR_ORDER.index(e.tag.split("}")[1]))
+        for k in list(tblPr): tblPr.remove(k)
+        for k in kids: tblPr.append(k)
+    z = d.settings.element.find(qn("w:zoom"))
+    if z is not None and z.get(qn("w:percent")) is None: z.set(qn("w:percent"), "100")
+    d.save(path)
 
 
 def shade(cell, hex_):
@@ -138,20 +152,9 @@ WORKS = [
     ("Quinn", "Quinn, Ryan. \"Foreign Language Enrollment Sees Steepest Decline on Record.\" *Inside Higher Ed*, 16 Nov. 2023, www.insidehighered.com/news/faculty/curriculum/2023/11/16/foreign-language-enrollment-sees-steepest-decline-record. Accessed 1 Dec. 2026."),
     ("SB19", "\"SB19.\" *Wikipedia*, Wikimedia Foundation, en.wikipedia.org/wiki/SB19. Accessed 30 Nov. 2026."),
 ]
-MEDIA = [
-    "Downtowngal. *Trilingual Sign, 8th Street, Los Angeles.* Wikimedia Commons, commons.wikimedia.org/wiki/File:Trilingual_sign_8th_Street_Los_Angeles.jpg. Licensed under CC BY-SA 4.0. Accessed 30 Nov. 2026.",
-    "Gehägeberg, Matthäus. *K-Pop Random Play Dance in Helsinki 2025.* Wikimedia Commons, commons.wikimedia.org/wiki/File:K-Pop_Random_Play_Dance_in_Helsinki_2025.jpg. Licensed under CC BY 4.0. Accessed 30 Nov. 2026.",
-    "Hively, Ken. *Olympic Blvd. in Koreatown, Los Angeles.* *Los Angeles Times*, via Wikimedia Commons, commons.wikimedia.org/wiki/File:Olympic_Blvd._in_Koreatown,_Los_Angeles.jpg. Licensed under CC BY 4.0. Accessed 30 Nov. 2026.",
-    "Jeon, Han. *BTS Performing.* Korea.net / Korean Culture and Information Service, via Wikimedia Commons, commons.wikimedia.org/wiki/File:KOCIS_Korea_Mnet_BTS_01_(12986916653).jpg. Licensed under CC BY-SA 2.0. Accessed 30 Nov. 2026.",
-    "---. *PSY Performing \"Gangnam Style.\"* Korea.net / Korean Culture and Information Service, via Wikimedia Commons, commons.wikimedia.org/wiki/File:Gangnam_Style_PSY_05logo_(8037754861).jpg. Licensed under CC BY-SA 2.0. Accessed 30 Nov. 2026.",
-    "---. *PSY Concert Crowd, Seoul.* Korea.net / Korean Culture and Information Service, via Wikimedia Commons, commons.wikimedia.org/wiki/File:PSY_Gangnam_Style_Seoul_05_logo.jpg. Licensed under CC BY-SA 2.0. Accessed 30 Nov. 2026.",
-    "Johnson, M. *Koreatown, Los Angeles.* Wikimedia Commons, commons.wikimedia.org/wiki/File:Koreatown,_Los_Angeles_(440759406).jpg. Public domain. Accessed 30 Nov. 2026.",
-    "kallerna. *N Seoul Tower View.* Wikimedia Commons, commons.wikimedia.org/wiki/File:N_Seoul_Tower_view_2.jpg. Licensed under CC BY-SA 4.0. Accessed 30 Nov. 2026.",
-    "Mixkit. Stock video footage of Seoul, South Korea (city skyline, street screens, Heunginjimun Gate, Cheonggyecheon stream). *Mixkit*, mixkit.co/free-stock-video/seoul/. Mixkit Restricted License (personal and non-commercial use; class version only). Accessed 30 Nov. 2026.",
-    "NASA's Scientific Visualization Studio. *Day-Night Cycle with Blue Marble and Black Marble Nightlights.* Wikimedia Commons, commons.wikimedia.org/wiki/File:SOS_-_Day-Night_cycle_with_Blue_Marble_and_Black_Marble_Nightlights_(SVS5477_-_day-night_KSC_SOS_stills_00297).png. Public domain. Accessed 30 Nov. 2026.",
-    "Takipoint123. *Seoul Night Skyline 2018.* Wikimedia Commons, commons.wikimedia.org/wiki/File:Seoul_night_skyline_2018.jpg. Licensed under CC BY-SA 4.0. Accessed 30 Nov. 2026.",
-    "The White House. *BTS at the White House on May 31, 2022.* Wikimedia Commons, commons.wikimedia.org/wiki/File:BTS_at_the_White_House_on_May_31,_2022_03.jpg. Public domain. Accessed 30 Nov. 2026.",
-]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from media8 import media_list
+MEDIA = media_list()
 
 
 def works_cited(d, items, heading):
@@ -225,7 +228,7 @@ para(d, f"We play the class version of our video ({mmss(CLEN)}) from start to fi
 OUTLINE = [
     ["Time", "What happens", "Who", "Students do"],
     [f"0:00–{mmss(OPEN)}", "**Live opening.** Quick hello in our own words; guided notes are already on desks: \"Fill in the blanks while you watch.\"", "Sai", "Get guided notes and a pencil ready"],
-    [f"{mmss(OPEN)}–{L(ch(4))}", f"**Video: Intro, goals, and the hook** [0:00–{mmss(ch(4))}]. K-pop is everywhere; big numbers: 1 billion views, No. 1 on Billboard, 225 million fans.", "Video (our voices)", "Fill in Part 1"],
+    [f"{mmss(OPEN)}–{L(ch(4))}", f"**Video: Intro, goals, and the hook** [0:00–{mmss(ch(4))}]. K-pop is everywhere; big numbers: 1 billion views, No. 1 on Billboard, 225 million fans.", "Video", "Fill in Part 1"],
     [f"{L(ch(4))}–{L(ch(6))}", f"**Video: Timeline and the four types** [{mmss(ch(4))}–{mmss(ch(6))}]. Hearth = Seoul; 1992 to 2025 timeline; distance decay; relocation vs. expansion.", "Video", "Fill in Part 1 and the \"key word\" column"],
     [f"{L(ch(6))}–{L(ch(7))}", f"**Video: Relocation + Real Korea footage** [{mmss(ch(6))}–{mmss(ch(7))}]. Koreatown L.A., Solid; real video of Seoul's cultural landscape and real Koreatown photos.", "Video", "Fill in the relocation row"],
     [f"{L(ch(7))}–{L(ch(10))}", f"**Video: Contagious, hierarchical, stimulus** [{mmss(ch(7))}–{mmss(ch(10))}]. \"Gangnam Style,\" \"Cupid\" on TikTok; big agencies, celebrity tweets, KCON; Seo Taiji, KATSEYE, \"Dynamite.\"", "Video", "Fill in the other three rows"],
@@ -238,7 +241,7 @@ para(d, f"*Timing backup:* if we are running long, we play the YouTube version o
 
 d.add_heading("6. Materials and visual aids", 1)
 bullets(d, [
-    "**Our video** (class version, " + mmss(CLEN) + "): a hand-drawn, pencil-style cartoon starring the two of us as animated characters, a timeline, maps, charts, and real photos of PSY, BTS, Seoul, and Koreatown, plus real video footage of Seoul. All visuals have on-screen credits.",
+    "**Our video** (class version, " + mmss(CLEN) + "): real photos of PSY, BTS, Seoul, Koreatown, and more, with key words, a timeline, a map, and charts written next to them, plus real video footage of Seoul. The narration is split into Sai's part and Allen's part. Every photo is credited at the end of the video.",
     "Projector and speakers.",
     "**Guided notes handout**, one per student (answer key for us and the teacher).",
     "**Presenter cue cards** (keywords only) and our **Q&A prep sheet**.",
@@ -247,22 +250,22 @@ bullets(d, [
 d.add_heading("7. Keeping the class engaged", 1)
 bullets(d, [
     "**Guided notes:** students fill in blanks the whole time, so they stay focused on the video.",
-    "**Real voices and characters:** the video is narrated by the two of us, and our cartoon characters (or our faces in a small circle) show who is talking.",
-    "**Real photos and footage:** PSY, BTS, Seoul, and Koreatown, plus real video of Seoul in the class version, connect the ideas to real places.",
-    "**Short chapters with titles** and big animated numbers keep the pace up; the video is about " + mmss(CLEN) + " long.",
+    "**Two hosts:** the narration switches between Sai's part and Allen's part every line or two, and a small badge in the corner shows whose part it is.",
+    "**Real photos and footage:** almost every screen is a real picture (PSY, BTS, Seoul, Koreatown, fans dancing in Finland), plus real video of Seoul in the class version, so the ideas connect to real people and places.",
+    "**Short chapters with titles** and big highlighted numbers keep the pace up; the video is about " + mmss(CLEN) + " long.",
     "**Recap card:** the wrap-up shows all four types with their key words, so students can check their notes.",
 ])
 
 d.add_heading("8. Assessment (checking for understanding)", 1)
 bullets(d, [
     "**Guided notes (formative):** the completed notes show whether students caught each type of diffusion, its key word, and a K-pop example. We collect them and check them with the answer key.",
-    "**Recap check:** if many notes are missing a type, we review it with its key word and \"spot it\" question: *Did people move? Did it go person to person? Did it start at the top? Did the idea change to fit the new place?*",
+    "**Recap check:** if many notes are missing a type, we review it with its key word and how to spot it: *people moved; it went from person to person; it started at the top; the idea changed to fit the new place.*",
 ])
 
 d.add_heading("9. How we'll present (not reading slides)", 1)
 bullets(d, [
-    "We recorded our voiceover in our own words from **keyword cue cards**, instead of reading slides. The video uses our best takes.",
-    "The live opening and closing are done without notes.",
+    "The voiceover is in our own words and was recorded line by line; the video uses the best take of each line. Nobody reads off a slide: the screen shows photos and key words, not sentences.",
+    "For the live opening and closing we only use keyword cue cards, so we say them in our own words.",
     "We studied the research behind every fact (see Works Cited) and practiced explaining each part.",
 ])
 
@@ -271,8 +274,8 @@ works_cited(d, [w for _, w in WORKS], "Works Cited")
 d.add_paragraph()
 works_cited(d, MEDIA, "Images and Video Cited")
 p = d.add_paragraph(); p.paragraph_format.space_before = Pt(8)
-rich(p, "*Animations, drawings, charts, and sound effects were made for this video. The real Seoul footage (Mixkit) appears only in the class version and is not uploaded online.*", 10, GRAY)
-d.save(f"{OUT}/Lesson_Plan_K-pop_Diffusion.docx")
+rich(p, "*World map data: Natural Earth (public domain). The drawings, charts, and sound effects were made for this video. The real Seoul footage (Mixkit) appears only in the class version and is not uploaded online.*", 10, GRAY)
+save_doc(d, f"{OUT}/Lesson_Plan_K-pop_Diffusion.docx")
 
 
 # ================================================================================================
@@ -310,8 +313,8 @@ def guided(key):
     line("4. The two big kinds of diffusion: {relocation} (people move) and {expansion} (spreads to more people while staying strong at home).")
 
     sec("Part 2: The four types in K-pop")
-    rows = [["Type", "Key word / question", "K-pop example"],
-            ["Relocation", "People {move}. Did people physically move?", "Koreatown in {Los Angeles}; the group {Solid} brought R&B from L.A. to Seoul"],
+    rows = [["Type", "Key word / how to spot it", "K-pop example"],
+            ["Relocation", "People {move}. Look for people moving to a new place", "Koreatown in {Los Angeles}; the group {Solid} brought R&B from L.A. to Seoul"],
             ["Contagious", "Person to person, like going {viral}", "\"Gangnam Style\" hit 1 billion views in about {159} days; \"Cupid\" spread on {TikTok}"],
             ["Hierarchical", "From the {top} down (stars, big companies, big cities)", "Stars like {Katy Perry} tweeted \"Gangnam Style\"; the first KCON was near L.A. in {2012}"],
             ["Stimulus", "The idea spreads but {changes} to fit a new culture", "{KATSEYE}, a U.S. group trained the K-pop way, sings in {English}"]]
@@ -348,8 +351,8 @@ def guided(key):
     return d
 
 
-guided(False).save(f"{OUT}/Guided_Notes_Student_Handout.docx")
-guided(True).save(f"{OUT}/Guided_Notes_ANSWER_KEY.docx")
+save_doc(guided(False), f"{OUT}/Guided_Notes_Student_Handout.docx")
+save_doc(guided(True), f"{OUT}/Guided_Notes_ANSWER_KEY.docx")
 
 
 # ================================================================================================
@@ -357,19 +360,19 @@ guided(True).save(f"{OUT}/Guided_Notes_ANSWER_KEY.docx")
 CARDS = [
     ("LIVE", "Opening (live)", "0:00, before the video", ["Hi, names", "Guided notes on your desk", "Fill in the blanks while you watch"], ""),
     ("SAI/ALLEN", "1–2. Intro + goals", f"video {mmss(ch(1))}", ["Seoul → whole world", "Topics 3.4 + 3.6", "3 goals: identify the 4 types · explain the internet · describe how cultures change"], ""),
-    ("ALLEN/SAI", "3. Hook", f"video {mmss(ch(3))}", ["K-pop is everywhere", "Korean songs went global: how?", "big numbers → diffusion"], "1 billion views (2012) · No. 1 Hot 100 (2020) · 225 million fans, 119 countries (2023)"),
+    ("ALLEN/SAI", "3. Hook", f"video {mmss(ch(3))}", ["K-pop is everywhere", "Korean songs went global", "big numbers → diffusion"], "1 billion views (2012) · No. 1 Hot 100 (2020) · 225 million fans, 119 countries (2023)"),
     ("SAI/ALLEN", "4. Timeline", f"video {mmss(ch(4))}", ["hearth = Seoul", "Seo Taiji and Boys: rap + K-pop", "Hallyu = Korean Wave", "neighbors first = distance decay", "online → distance stops mattering"], "1992 · 1999 Hallyu · 2002 BoA No. 1 in Japan · 2012 Gangnam · 2020 Dynamite · 2025 KPop Demon Hunters"),
     ("ALLEN/SAI", "5. The four types", f"video {mmss(ch(5))}", ["relocation = people MOVE", "expansion = spreads, stays strong at home", "contagious = virus", "hierarchical = top down", "stimulus = idea CHANGES"], ""),
-    ("SAI/ALLEN", "6. Relocation", f"video {mmss(ch(6))}", ["Koreatown L.A., noraebang", "immigrants share music from home", "reverse: Solid, L.A. → Seoul, R&B", "Spot it: did people MOVE?"], "≈7 million Koreans abroad · ≈2.5 million in the U.S."),
+    ("SAI/ALLEN", "6. Relocation", f"video {mmss(ch(6))}", ["Koreatown L.A., noraebang", "immigrants share music from home", "reverse: Solid, L.A. → Seoul, R&B", "Spot it: people MOVE to a new place"], "≈7 million Koreans abroad · ≈2.5 million in the U.S."),
     ("SAI/ALLEN", "6½. Real Korea (class version)", f"video {mmss(ch(6.5))}", ["this is Seoul, the hearth", "giant screens = cultural landscape", "Heunginjimun Gate, 1398: old + new", "Cheonggyecheon stream", "Koreatown, ~6,000 miles away", "sign in 3 languages", "= relocation"], ""),
     ("ALLEN/SAI", "7. Contagious", f"video {mmss(ch(7))}", ["going viral", "Gangnam: share + horse dance", "\"Cupid\": sped-up on TikTok", "fans translate, post, teach dances", "catch it from far away"], "1 billion in ~159 days · \"Cupid\" No. 17 Hot 100 (2023)"),
     ("SAI/ALLEN", "8. Hierarchical", f"video {mmss(ch(8))}", ["pyramid", "SM, YG, JYP, HYBE choose where", "Katy Perry tweet → Bieber's manager signs PSY", "big cities first: KCON", "Gangnam = contagious AND hierarchical"], "KCON: 2012, Irvine (L.A. area)"),
-    ("ALLEN/SAI", "9. Stimulus", f"video {mmss(ch(9))}", ["idea spreads but CHANGES", "K-pop began this way: hip-hop + Korean", "KATSEYE: HYBE + Geffen, English", "\"Dynamite\" in English", "Spot it: did the idea CHANGE?"], ""),
+    ("ALLEN/SAI", "9. Stimulus", f"video {mmss(ch(9))}", ["idea spreads but CHANGES", "K-pop began this way: hip-hop + Korean", "KATSEYE: HYBE + Geffen, English", "\"Dynamite\" in English", "Spot it: the idea CHANGED to fit a new place"], ""),
     ("ALLEN/SAI", "10. Before vs. after the internet", f"video {mmss(ch(10))}", ["before: radio, TV, CDs, one country at a time", "labels decided", "now: YouTube/TikTok, everywhere at once", "fans spread it"], "\"Dynamite\": over 100 million views in 24 hrs (101.1 million)"),
     ("ALLEN/SAI", "11. Time-space convergence", f"video {mmss(ch(11))}", ["tech shrinks travel time of ideas", "FASTER: 159 days vs. 1 day", "FARTHER: 89% outside Korea", "1 in 10 from the hearth"], ""),
-    ("SAI/ALLEN", "12. Effects on culture", f"video {mmss(ch(12))}", ["convergence: more alike → OED 26 words", "language: English AND Korean spreading", "divergence: push back → North Korea law, China limits"], "hallyu, K-drama, daebak · Korean classes +38% (2016–21) · N. Korea law 2020 · China since 2016"),
+    ("SAI/ALLEN", "12. Effects on culture", f"video {mmss(ch(12))}", ["convergence: more alike → OED 26 words", "language: English AND Korean spreading", "divergence: push back → North Korea law, China limits"], "hallyu, K-drama, mukbang · Korean classes +38% (2016–21) · N. Korea law 2020 · China since 2016"),
     ("ALLEN/SAI", "13. Wrap-up", f"video {mmss(ch(13))}", ["all 4 types · internet sped it up", "culture changes both ways", "recap: move · viral · top down · changes", "thanks!"], ""),
-    ("LIVE", "Closing (live)", "after the video", ["thank you!", "key words: move · viral · top down · changes", "hand in guided notes"], "Teacher asks something? Q&A prep sheet: \"Good question. Based on what we found...\""),
+    ("LIVE", "Closing (live)", "after the video", ["thank you!", "key words: move · viral · top down · changes", "hand in guided notes"], "If the teacher asks something: Q&A prep sheet. \"Good question. Based on what we found...\""),
 ]
 
 
@@ -390,7 +393,7 @@ def cue_cards():
             r = p.add_run(nums); r.font.size = Pt(10); r.font.color.rgb = INK
         keep_row(t.rows[k // 2]); t.rows[k // 2].height = Cm(6.3)
     set_widths(t, [Inches(3.7), Inches(3.7)])
-    d.save(f"{OUT}/Presenter_Cue_Cards.docx")
+    save_doc(d, f"{OUT}/Presenter_Cue_Cards.docx")
 
 
 cue_cards()
@@ -442,7 +445,7 @@ def qa_sheet():
         "Connect it back to a diffusion type in the answer: say which type it sounds like and why (people moved, person to person, from the top, or the idea changed).",
         "Offer to look it up and tell the class next time.",
     ])
-    d.save(f"{OUT}/QA_Prep_Sheet.docx")
+    save_doc(d, f"{OUT}/QA_Prep_Sheet.docx")
 
 
 qa_sheet()

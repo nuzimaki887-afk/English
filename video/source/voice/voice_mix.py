@@ -1,4 +1,4 @@
-# Places Sai's line clips on the video timeline and mixes them over the sound effects, which dip under the voice.
+# Places the recorded line clips (voice2/clips) on the video timeline and mixes them over the sound effects, which dip under the voice.
 #   python voice_mix.py cues.json sfx.wav out_mix.wav [out_voice_only.wav]
 # cues.json: {"total": seconds, "lines": [{"t": seconds, "clip": "label"}, ...]}
 import json, sys, os, wave

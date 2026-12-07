@@ -1,0 +1,640 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: "Hand"; src: url("fonts/x.ttf"); }
+@font-face { font-family: "Marker"; src: url("fonts/marker.woff2"); }
+html, body { margin: 0; padding: 0; background: #F4F1E8; overflow: hidden; }
+svg { display: block; }
+text { font-family: "Hand", sans-serif; }
+</style>
+<script src="node_modules/roughjs/bundled/rough.js"></script>
+<script src="voice.js"></script>
+<script src="script.js"></script>
+<script src="photos.js"></script>
+<script src="worldmap.js"></script>
+<script src="sk.js"></script>
+</head><body>
+<svg id="s" width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+	<defs>
+		<filter id="shadow" x="-10%" y="-10%" width="130%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+		<filter id="boil" x="-8%" y="-4%" width="116%" height="108%"><feTurbulence id="boilT" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+		<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#000" stop-opacity="0"/><stop offset="45%" stop-color="#000" stop-opacity="0.15"/><stop offset="100%" stop-color="#000" stop-opacity="0.82"/></linearGradient>
+			</defs>
+	<image href="paper.jpg" x="0" y="0" width="1280" height="720"/>
+	<g id="cam"></g>
+	<g id="ui"></g>
+	<image href="grain.jpg" x="0" y="0" width="1280" height="720" opacity="0.5" style="mix-blend-mode:multiply"/>
+</svg>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("s"), cam = document.getElementById("cam"), ui = document.getElementById("ui");
+const rc = rough.svg(svg);
+// Pencil-sketch palette from the blueprint: graphite + one orange accent, plus muted colored pencils for the 4 types.
+const INK = "#2B2B2B", OR = "#EF8B2C", ORT = "#C2621A", GRAY = "#6E6E6E", LIGHT = "#A8A49B", PAPER = "#F5F2EA", WHITE = "#FCFBF7";
+const BLUEP = "#3F6E9C", REDP = "#B9452F", VIOP = "#6A4F98", GREENP = "#3E8A5A";
+const TYPE = { relocation: BLUEP, contagious: REDP, hierarchical: VIOP, stimulus: ORT };
+const A = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
+const BPM = 112, SPB = 60 / BPM;
+const has = (k) => !!(window.PHOTOS && PHOTOS[k]);
+
+let seed = 1;
+const O = (o = {}) => Object.assign({ stroke: INK, strokeWidth: 2.3, roughness: 1.1, bowing: 1, seed: seed++, fillStyle: "hachure", hachureGap: 5.5, fillWeight: 1.1, hachureAngle: -41 }, o);
+const G = (...kids) => { const g = document.createElementNS(NS, "g"); kids.flat().forEach((k) => k && g.appendChild(k)); return g; };
+const line = (x1, y1, x2, y2, o) => rc.line(x1, y1, x2, y2, O(o));
+const circ = (cx, cy, d, o) => rc.circle(cx, cy, d, O(o));
+const ell = (cx, cy, w, h, o) => rc.ellipse(cx, cy, w, h, O(o));
+const rect = (x, y, w, h, o) => rc.rectangle(x, y, w, h, O(o));
+const path = (d, o) => rc.path(d, O(o));
+const rpoly = (pts, o) => rc.polygon(pts, O(o));
+const lin = (pts, o) => rc.linearPath(pts, O(o));
+function el(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+const dot = (cx, cy, r, color = INK) => el("circle", { cx, cy, r, fill: color });
+function txt(x, y, str, o = {}) {
+	const t = el("text", { x, y, "font-size": o.size || 30, fill: o.color || INK, "text-anchor": o.anchor || "start" });
+	if (o.font) t.setAttribute("font-family", o.font);
+	if (o.bold) { t.setAttribute("stroke", o.color || INK); t.setAttribute("stroke-width", o.bold === true ? 0.9 : o.bold); }
+	if (o.outline) { t.setAttribute("stroke", o.outline); t.setAttribute("stroke-width", o.ow || 6); t.setAttribute("paint-order", "stroke"); t.setAttribute("stroke-linejoin", "round"); }
+	t.textContent = str; return t;
+}
+function textWidth(str, o) { const t = txt(0, 0, str, o); cam.appendChild(t); const w = t.getBBox().width; cam.removeChild(t); return w; }
+
+// ---------------- pencil marks ----------------
+function star(cx, cy, r, color = OR) { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r; pts.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); } return rpoly(pts, { fill: color, fillStyle: "solid", strokeWidth: 1.8, roughness: 0.7 }); }
+function arrow(x1, y1, x2, y2, o = {}) {
+	const bend = o.bend || 0, color = o.color || INK, w = o.w || 2.6;
+	const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+	const cx = mx - (dy / L) * bend, cy = my + (dx / L) * bend;
+	const so = { stroke: color, strokeWidth: w, roughness: 0.9, strokeLineDash: o.dash ? [10, 9] : undefined };
+	const a = Math.atan2(y2 - cy, x2 - cx), h = o.head || 17;
+	return G(path(`M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`, so), lin([[x2 - h * Math.cos(a - 0.45), y2 - h * Math.sin(a - 0.45)], [x2, y2], [x2 - h * Math.cos(a + 0.45), y2 - h * Math.sin(a + 0.45)]], { stroke: color, strokeWidth: w, roughness: 0.5 }));
+}
+function box(x, y, w, h, color, fill) { return rect(x, y, w, h, { stroke: color || INK, strokeWidth: 2.6, fill: fill, fillStyle: fill ? "solid" : undefined, roughness: 1.3 }); }
+function check(x, y, s = 1, color = OR) { return lin([[x, y], [x + 12 * s, y + 14 * s], [x + 36 * s, y - 18 * s]], { stroke: color, strokeWidth: 6, roughness: 0.6 }); }
+// a translucent orange highlighter swipe
+function hlBar(x, y, w, h, color = OR, op = 0.5) { const r2 = rect(x, y, w, h, { fill: color, fillStyle: "solid", stroke: "none", roughness: 1.5, bowing: 2 }); r2.setAttribute("opacity", op); r2.style.mixBlendMode = "multiply"; return r2; }
+function tapeStrip(cx, cy, w, h, rot) { return el("rect", { x: cx - w / 2, y: cy - h / 2, width: w, height: h, fill: "rgba(232,210,160,0.78)", transform: `rotate(${rot} ${cx} ${cy})` }); }
+function tag(x, y, w, h, label, color, size = 26, tcol = "#FFF") { return G(rect(x, y, w, h, { fill: color, fillStyle: "solid", stroke: INK, strokeWidth: 1.8, roughness: 0.9 }), txt(x + w / 2, y + h / 2 + size * 0.36, label, { size, anchor: "middle", color: tcol, bold: 0.5 })); }
+function callout(x, y, w, h, color) { return G(el("rect", { x: x + 4, y: y + 7, width: w, height: h, fill: "rgba(40,30,20,0.18)", filter: "url(#shadow)" }), rect(x, y, w, h, { fill: WHITE, fillStyle: "solid", stroke: color || INK, strokeWidth: 2.6 }), tapeStrip(x + w / 2, y + 2, 80, 22, -2)); }
+// a sheet of paper taped to the page
+function card(x, y, w, h, o = {}) { const cx = x + w / 2, cy = y + h / 2; const g = G(el("rect", { x: x + 5, y: y + 9, width: w, height: h, fill: "rgba(40,30,20,0.22)", filter: "url(#shadow)" }), rect(x, y, w, h, { fill: o.fill || WHITE, fillStyle: "solid", stroke: o.stroke || INK, strokeWidth: 2, roughness: 0.8 }), o.tape === false ? null : tapeStrip(cx, y + 2, 90, 24, -3)); if (o.rot) g.setAttribute("transform", `rotate(${o.rot} ${cx} ${cy})`); return g; }
+function nameTag(x, y, name) { const w = textWidth(name, { font: "Marker", size: 34 }); return G(hlBar(x - 8, y - 22, w + 16, 30), txt(x, y, name, { font: "Marker", size: 34 })); }
+function typeTag(x, y, w, h, n, kind, size = 26) { return G(rect(x, y, w, h, { fill: WHITE, fillStyle: "solid", stroke: TYPE[kind], strokeWidth: 3, roughness: 0.9 }), rect(x, y, 48, h, { fill: TYPE[kind], fillStyle: "solid", stroke: TYPE[kind], roughness: 0.7 }), txt(x + 24, y + h / 2 + size * 0.4, String(n), { size: size + 4, anchor: "middle", color: "#FFF", font: "Marker" }), txt(x + 48 + (w - 48) / 2, y + h / 2 + size * 0.36, kind.toUpperCase(), { size, anchor: "middle", color: TYPE[kind], bold: 0.6 })); }
+
+// ---------------- map ----------------
+function worldMap(o = {}) {
+	const g = G(el("path", { d: WORLD.land, fill: skPat("#E5DFD1", { gap: 9, op: 0.34, ang: -35 }), stroke: INK, "stroke-width": 1.3, "stroke-linejoin": "round" }));
+	if (o.op) g.setAttribute("opacity", o.op);
+	return g;
+}
+
+// ---------------- real photos ----------------
+let pcN = 0;
+function photo(key, x, y, w, h, o = {}) {
+	const pad = 10, capH = o.caption ? 40 : 10, W = w + 2 * pad, H = h + pad + capH, cx = x + W / 2, cy = y + H / 2;
+	const inner = G(); inner.setAttribute("transform", `rotate(${o.rot || 0} ${cx} ${cy})`);
+	inner.appendChild(el("rect", { x: x + 5, y: y + 9, width: W, height: H, fill: "rgba(40,30,20,0.26)", filter: "url(#shadow)" }));
+	inner.appendChild(el("rect", { x, y, width: W, height: H, fill: "#FFFFFF", stroke: "#DAD5C8", "stroke-width": 1.2 }));
+	const id = "pc" + ++pcN, cp = el("clipPath", { id }); cp.appendChild(el("rect", { x: x + pad, y: y + pad, width: w, height: h })); inner.appendChild(cp);
+	const ig = G(); ig.setAttribute("clip-path", `url(#${id})`);
+	const im = el("image", { href: PHOTOS[key].src, x: x + pad, y: y + pad, width: w, height: h, preserveAspectRatio: `${o.align || "xMidYMid"} slice` });
+	ig.appendChild(im); inner.appendChild(ig);
+	if (o.caption) inner.appendChild(txt(cx, y + pad + h + 29, o.caption, { size: o.capSize || 23, anchor: "middle" }));
+	if (o.tape !== false) inner.appendChild(tapeStrip(cx, y, 84, 24, (o.rot || 0) * -1.5 - 3));
+	const outer = G(inner); outer._img = im; outer._box = [x + pad, y + pad, w, h]; outer._kb = o.kb || { zoom: 0.08, dx: 0, dy: 0 };
+	return outer;
+}
+// a photo that fills the whole frame, darker toward the bottom so white text reads on it
+function fullPhoto(key, o = {}) {
+	const g = G(), im = el("image", { href: PHOTOS[key].src, x: 0, y: 0, width: 1280, height: 720, preserveAspectRatio: "xMidYMid slice" });
+	g.appendChild(im); g.appendChild(el("rect", { x: 0, y: 0, width: 1280, height: 720, fill: "#000", opacity: o.dim ?? 0.28 })); g.appendChild(el("rect", { x: 0, y: 0, width: 1280, height: 720, fill: "url(#fade)" }));
+	g._img = im; g._box = [0, 0, 1280, 720]; g._kb = o.kb || { zoom: 0.1, dx: 0, dy: 0 };
+	return g;
+}
+// a small copy of the world map inside a box, with named cities marked
+function miniMap(x, y, w, marks = []) {
+	const k = w / 1280, g = G(worldMap());
+	marks.forEach(([city, label, dx = 16, dy = -14]) => {
+		const [cx, cy] = WORLD.cities[city];
+		g.appendChild(dot(cx, cy, 9 / k, OR)); g.appendChild(el("circle", { cx, cy, r: 9 / k, fill: "none", stroke: INK, "stroke-width": 2.2 / k }));
+		if (label) g.appendChild(txt(cx + dx / k, cy + dy / k, label, { size: 26 / k, bold: 0.6 / k, anchor: dx < 0 ? "end" : "start" }));
+	});
+	g.setAttribute("transform", `translate(${x} ${y}) scale(${k})`);
+	return g;
+}
+// a ring chart: pct of the ring is filled
+function donut(cx, cy, r, pct, color) {
+	const a = -Math.PI / 2 + 2 * Math.PI * pct, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+	return G(circ(cx, cy, 2 * r, { fill: "#E3DED3", fillStyle: "solid" }), path(`M ${cx} ${cy} L ${cx} ${cy - r} A ${r} ${r} 0 ${pct > 0.5 ? 1 : 0} 1 ${x} ${y} Z`, { fill: color, fillStyle: "hachure", hachureGap: 5, stroke: INK }), circ(cx, cy, r * 1.1, { fill: WHITE, fillStyle: "solid", stroke: INK }));
+}
+
+// ---------------- timeline engine ----------------
+let items = [], SFX = [], CHARS = [], LATER = [], GROUP = null, cur = -1, timing = null, GT = 0, LT = 0;
+const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const sfx = (t, kind, o = {}) => SFX.push({ t, kind, ...o });
+function add(t, e, type = "draw", dur, o = {}) {
+	const orig = e;
+	if (type !== "write" && e.getAttribute && e.getAttribute("transform")) { e = G(e); if (orig._img) { e._img = orig._img; e._box = orig._box; e._kb = orig._kb; } }
+	(o.layer || cam).appendChild(e);
+	const it = { t, el: e, type, dur };
+	if (type === "draw") {
+		it.paths = [...e.querySelectorAll("path, line, polyline")].filter((p) => p.getAttribute("stroke") && p.getAttribute("stroke") !== "none").map((p) => ({ p, L: p.getTotalLength ? p.getTotalLength() : 100 }));
+		it.fills = [...e.querySelectorAll("path, circle, text, rect, image")].filter((p) => p.tagName === "circle" || p.tagName === "text" || p.tagName === "rect" || p.tagName === "image" || (p.getAttribute("fill") && p.getAttribute("fill") !== "none" && (!p.getAttribute("stroke") || p.getAttribute("stroke") === "none")));
+		const tot = it.paths.reduce((a, b) => a + b.L, 0); it.dur = dur || Math.min(1.5, 0.3 + tot / 2800);
+		if (!o.quiet) sfx(t, "pencil", { dur: it.dur });
+	}
+	if (type === "write") {
+		const bb = e.getBBox(), id = "c" + Math.random().toString(36).slice(2);
+		const cp = el("clipPath", { id }), r = el("rect", { x: bb.x - 6, y: bb.y - 12, height: bb.height + 24, width: 0 });
+		cp.appendChild(r); (o.layer || cam).appendChild(cp); e.setAttribute("clip-path", `url(#${id})`);
+		it.r = r; it.w = bb.width + 12; it.dur = dur || Math.min(1.3, 0.22 + (e.textContent || "").length * 0.028);
+		if (!o.quiet) sfx(t, "scribble", { dur: it.dur });
+	}
+	if (type === "pop" || type === "count" || type === "drop") { const bb = e.getBBox(); it.cx = bb.x + bb.width / 2; it.cy = bb.y + bb.height / 2; it.dur = dur || (type === "drop" ? 0.55 : 0.45); if (!o.quiet && type === "pop") sfx(t, "pop"); if (!o.quiet && type === "drop") sfx(t, "shutter"); }
+	if (type === "fade") it.dur = dur || 0.5;
+	Object.assign(it, o.extra || {});
+	try { it.bb = e.getBBox(); } catch (err) { it.bb = null; }
+	if (e._img) { const [bx, by, bw, bh] = e._box, kb = e._kb; items.push({ t, dur: 0.01, el: null, type: "tick", tick: (lt) => { const p = clamp(lt / 14), s = 1 + kb.zoom * p; e._img.setAttribute("transform", `translate(${bx + bw / 2 + kb.dx * p} ${by + bh / 2 + kb.dy * p}) scale(${s}) translate(${-(bx + bw / 2)} ${-(by + bh / 2)})`); } }); }
+	if (GROUP) GROUP.push(it);
+	items.push(it); e._it = it; orig._it = it;
+	return it;
+}
+const end = (it) => it.t + it.dur;
+function stepSfx(t0, t1, dist, s) { const n = Math.floor(dist / (60 * s)); for (let i = 1; i <= n; i++) sfx(t0 + (i / (n + 1)) * (t1 - t0), "step"); }
+const S = {
+	d: (t, e, dur, o) => end(add(t, e, "draw", dur, o)),
+	p: (t, e, dur, o) => end(add(t, e, "pop", dur, o)),
+	ph: (t, e, o) => end(add(t, e, "drop", 0.55, o)),
+	f: (t, e, dur, o) => end(add(t, e, "fade", dur, o)),
+	w: (t, x, y, str, o = {}) => { const lines = String(str).split("\n"); const lh = (o.size || 30) * (o.lh || 1.18); let tt = t; lines.forEach((ln, i) => { tt = end(add(tt, txt(x, y + i * lh, ln, o), "write", undefined, o)); }); return tt; },
+	title: (t, str) => { const w = textWidth(str, { font: "Marker", size: 44 }); add(t, hlBar(50, 62, w + 22, 32), "write", 0.4, { quiet: true }); sfx(t, "swish"); return S.w(t + 0.2, 60, 88, str, { size: 44, font: "Marker" }); },
+	big: (t, x, y, str, o = {}) => { const it = add(t, txt(x, y, str, { anchor: "middle", font: "Marker", outline: PAPER, ow: 8, ...o }), "fade", 0.45, { quiet: true }); sfx(t, "swish"); return end(it); },
+	check: (t, x, y, s) => { sfx(t + 0.2, "ding"); return S.d(t, check(x, y, s), 0.5, { quiet: true }); },
+	// remove something that is already on screen (pop or fade)
+	out: (t, e, how = "pop", dur = 0.3) => { const it = e._it || e; it.until = t; it.outHow = how; it.outDur = dur; if (it.cx === undefined && it.bb) { it.cx = it.bb.x + it.bb.width / 2; it.cy = it.bb.y + it.bb.height / 2; } if (how === "pop") sfx(t, "swish"); },
+	tick: (t, fn) => items.push({ t, dur: 0.01, el: null, type: "tick", tick: fn }),
+	// characters: "pop", "fade", "rise", "sketch", or "walk" in from the side
+	enter: (t, r, how = "pop", o = {}) => {
+		const k = r._sk;
+		if (o.boil) r.setAttribute("filter", "url(#boil)");
+		const wrap = G(r); (o.layer || cam).appendChild(wrap);
+		const it = { t, type: "char", el: wrap, k, how, dur: o.dur || (how === "walk" ? 1.4 : how === "sketch" ? 0.7 : how === "rise" ? 0.5 : 0.4), isCam: !!o.isCam };
+		if (how === "walk") { const target = k.x0; k.x0 = o.from ?? (target < 640 ? -110 : 1390); walkTo(r, t, t + it.dur, target); stepSfx(t, t + it.dur, Math.abs(target - k.x0), k.s); }
+		if (how === "sketch") { const id = "ck" + Math.random().toString(36).slice(2, 9), cp = el("clipPath", { id }); it.clipH = 470 * k.s; it.clipR = el("rect", { x: k.x0 - 240 * k.s, y: k.y0 - 440 * k.s, width: 480 * k.s, height: 0 }); cp.appendChild(it.clipR); cam.appendChild(cp); wrap.setAttribute("clip-path", `url(#${id})`); sfx(t, "pencil", { dur: it.dur }); }
+		if (how === "pop" || how === "rise") sfx(t, "swish");
+		const tx = k.walks.length ? k.walks[k.walks.length - 1].x1 : k.x0;
+		it.bb = { x: tx - 80 * k.s, y: k.y0 - 420 * k.s, width: 160 * k.s, height: 425 * k.s };
+		items.push(it); CHARS.push(it); r._it = it;
+		return r;
+	},
+	exit: (t, r, how = "pop", o = {}) => {
+		const it = r._it, k = r._sk; it.out = t; it.howOut = how; it.outDur = o.dur || (how === "walk" ? 1.5 : 0.35);
+		if (how === "walk") { const last = k.walks.length ? k.walks[k.walks.length - 1].x1 : k.x0; const to = o.to ?? (last < 640 ? -150 : 1430); walkTo(r, t, t + it.outDur, to); stepSfx(t, t + it.outDur, Math.abs(to - last), k.s); }
+		if (how === "pop" || how === "sink") sfx(t, "swish");
+		return r;
+	},
+};
+function charApply(it, time) {
+	const k = it.k, outEnd = it.out !== undefined ? it.out + it.outDur : Infinity;
+	const vis = time >= it.t && time < outEnd;
+	it.el.style.visibility = vis ? "visible" : "hidden";
+	if (!vis) return;
+	skTick(k, time, GT, SPB);
+	let sc = 1, op = 1, ty = 0;
+	const p = clamp((time - it.t) / it.dur), e = ease(p);
+	if (it.how === "pop") sc = p < 1 ? Math.max(0.001, 1.1 * Math.sin((p * Math.PI) / 2) - (p > 0.8 ? (0.1 * (p - 0.8)) / 0.2 : 0)) : 1;
+	else if (it.how === "fade") op = e;
+	else if (it.how === "rise") ty = 330 * k.s * (1 - e);
+	else if (it.how === "sketch") { if (p < 1) it.clipR.setAttribute("height", it.clipH * e); else it.el.removeAttribute("clip-path"); }
+	if (it.out !== undefined && time >= it.out) { const q = clamp((time - it.out) / it.outDur); if (it.howOut === "pop") sc *= Math.max(0.001, 1 - ease(q)); else if (it.howOut === "fade") op *= 1 - q; else if (it.howOut === "sink") ty += 330 * k.s * ease(q); }
+	const ax = k.x0, ay = k.y0;
+	it.el.setAttribute("transform", sc === 1 && ty === 0 ? "" : `translate(0 ${ty.toFixed(1)}) translate(${ax} ${ay}) scale(${sc.toFixed(4)}) translate(${-ax} ${-ay})`);
+	it.el.style.opacity = op;
+}
+function apply(time) {
+	for (const it of items) {
+		if (it.type === "tick") { if (time >= it.t) it.tick(time - it.t, time); continue; }
+		if (it.type === "char") { charApply(it, time); continue; }
+		const p = clamp((time - it.t) / it.dur);
+		const gone = it.until !== undefined && time >= it.until + (it.outDur || 0.3);
+		it.el.style.visibility = time < it.t || gone ? "hidden" : "visible";
+		if (time < it.t || gone) continue;
+		const e = ease(p);
+		if (it.until !== undefined && time < it.until && (it.type === "draw" || it.type === "write")) { it.el.style.opacity = ""; it.el.removeAttribute("transform"); }
+		if (it.type === "draw") { for (const { p: pp, L } of it.paths) { pp.style.strokeDasharray = `${L} ${L}`; pp.style.strokeDashoffset = L * (1 - e); } for (const f of it.fills) f.style.opacity = Math.max(0, (p - 0.55) / 0.45); }
+		else if (it.type === "write") it.r.setAttribute("width", it.w * e);
+		else if (it.type === "pop") { const sc = 0.94 + 0.06 * e; it.el.style.opacity = Math.min(1, p * 2.2); it.el.setAttribute("transform", `translate(${it.cx} ${it.cy}) scale(${sc}) translate(${-it.cx} ${-it.cy})`); }
+		else if (it.type === "drop") { const sc = 1.07 - 0.07 * e; it.el.style.opacity = Math.min(1, p * 2.2); it.el.setAttribute("transform", `translate(${it.cx} ${it.cy - 10 * (1 - e)}) scale(${sc}) translate(${-it.cx} ${-it.cy})`); }
+		else if (it.type === "count") { const sc = p < 0.2 ? Math.sin((p / 0.2) * Math.PI / 2) : 1 + 0.1 * Math.exp(-Math.max(0, time - it.t - it.dur) * 9); it.el.setAttribute("transform", `translate(${it.cx} ${it.cy}) scale(${Math.max(0.001, sc)}) translate(${-it.cx} ${-it.cy})`); it.el.textContent = it.fmt(p >= 1 ? it.to : it.from + (it.to - it.from) * (1 - Math.pow(1 - p, 3))); }
+		else if (it.type === "fade") it.el.style.opacity = e;
+		if (it.until !== undefined && time >= it.until) {
+			const q = clamp((time - it.until) / (it.outDur || 0.3));
+			if (it.outHow === "fade") it.el.style.opacity = 1 - q;
+			else { const s2 = Math.max(0.001, 1 - ease(q)); it.el.setAttribute("transform", `translate(${it.cx} ${it.cy}) scale(${s2}) translate(${-it.cx} ${-it.cy})`); }
+		}
+	}
+}
+
+// ---------------- the page stays still: no camera moves ----------------
+function camAt() { cam.setAttribute("transform", ""); }
+
+// ---------------- UI overlay: speaker badge and the fade between scenes ----------------
+let UI = [];
+const FC = { x: 1188, y: 70, r: 50 };
+function facecamBoth() {
+	const g = G(), cid = "fc" + Math.random().toString(36).slice(2, 7);
+	g.appendChild(el("circle", { cx: FC.x + 3, cy: FC.y + 6, r: FC.r, fill: "rgba(40,30,20,0.25)", filter: "url(#shadow)" }));
+	g.appendChild(el("circle", { cx: FC.x, cy: FC.y, r: FC.r, fill: "#EFEAE0" }));
+	const cp = el("clipPath", { id: cid }); cp.appendChild(el("circle", { cx: FC.x, cy: FC.y, r: FC.r - 2 })); ui.appendChild(cp);
+	const inner = G(); inner.setAttribute("clip-path", `url(#${cid})`); g.appendChild(inner);
+	inner.appendChild(rect(FC.x - 60, FC.y - 70, 120, 140, { stroke: "none", fill: "#D9D3C5", fillStyle: "hachure", hachureGap: 7, roughness: 1.4, seed: 5 }));
+	const hosts = {}, labels = {};
+	for (const who of ["SAI", "ALLEN"]) {
+		const hg = G(); inner.appendChild(hg); hosts[who] = hg;
+		const s = 0.74, host = (who === "SAI" ? SAI : ALLEN)(FC.x, FC.y - 6 + 363 * s, s, { pose: who === "SAI" ? "pockets" : "rest", look: -0.2 });
+		S.enter(-5, host, "none", { layer: hg, cam: false, isCam: true });
+	}
+	g.appendChild(el("circle", { cx: FC.x, cy: FC.y, r: FC.r, fill: "none", stroke: OR, "stroke-width": 6 }));
+	g.appendChild(circ(FC.x, FC.y, FC.r * 2 + 3, { stroke: INK, strokeWidth: 2.2, roughness: 0.9, seed: 9 }));
+	for (const who of ["SAI", "ALLEN"]) {
+		const w = textWidth(who, { font: "Marker", size: 22 });
+		const lg = G(rect(FC.x - w / 2 - 10, FC.y + FC.r + 4, w + 20, 30, { fill: INK, fillStyle: "solid", stroke: INK, roughness: 0.8, seed: 11 }), txt(FC.x, FC.y + FC.r + 27, who, { font: "Marker", size: 22, anchor: "middle", color: "#FFF" }));
+		g.appendChild(lg); labels[who] = lg;
+	}
+	return { el: g, hosts, labels };
+}
+function uiBuild(scene) {
+	while (ui.firstChild) ui.removeChild(ui.firstChild); UI = [];
+	// corner badge for whoever is speaking, whenever that host is not standing on the page
+	const wins = { SAI: [], ALLEN: [] };
+	scene.beats.forEach((b, i) => {
+		if (!wins[b[0]]) return;
+		const t0 = timing.starts[i] - 0.12, t1 = i + 1 < scene.beats.length ? timing.starts[i + 1] - 0.12 : timing.duration - 0.45;
+		const onScreen = CHARS.some((c) => !c.isCam && c.k.who === b[0] && c.t <= t0 + 0.5 && (c.out === undefined || c.out >= t1 - 0.5));
+		if (!onScreen) wins[b[0]].push([t0, t1]);
+	});
+	for (const who of ["SAI", "ALLEN"]) { const m = []; for (const w of wins[who]) { const L = m[m.length - 1]; if (L && w[0] - L[1] < 0.05) L[1] = w[1]; else m.push([w[0], w[1]]); } wins[who] = m; }
+	const all = [...wins.SAI, ...wins.ALLEN].sort((a, b) => a[0] - b[0]);
+	if (all.length) {
+		const blocks = [];
+		for (const [a, b] of all) { const L = blocks[blocks.length - 1]; if (L && a - L[1] < 0.35) L[1] = Math.max(L[1], b); else blocks.push([a, b]); }
+		const f = facecamBoth(); ui.appendChild(f.el);
+		UI.push({ kind: "face", el: f.el, blocks, wins, hosts: f.hosts, labels: f.labels });
+	}
+	// scene change: the page fades in from blank paper and back out to it
+	const veil = el("image", { href: "paper.jpg", x: 0, y: 0, width: 1280, height: 720 }); ui.appendChild(veil); UI.push({ kind: "veil", el: veil });
+}
+function uiUpdate(t) {
+	const D = timing.duration;
+	for (const u of UI) {
+		if (u.kind === "face") {
+			const blk = u.blocks.find(([a, b]) => t >= a && t < b + 0.3);
+			u.el.style.display = blk ? "" : "none";
+			if (blk) {
+				const [a, b] = blk;
+				u.el.setAttribute("opacity", Math.min(clamp((t - a) / 0.3), 1 - clamp((t - b) / 0.3)).toFixed(3));  // fades in and out, no bounce
+				for (const who of ["SAI", "ALLEN"]) {
+					let op = 0;
+					for (const [wa, wb] of u.wins[who]) {
+						const first = Math.abs(wa - a) < 0.01, last = Math.abs(wb - b) < 0.01;
+						if (t < wa - 0.12 || (t > wb + 0.12 && !last)) continue;
+						op = Math.max(op, Math.min(first ? 1 : clamp((t - wa + 0.12) / 0.24), last ? 1 : clamp((wb + 0.12 - t) / 0.24)));
+					}
+					u.hosts[who].style.opacity = op.toFixed(3); u.labels[who].style.opacity = op.toFixed(3);
+				}
+			}
+		}
+		if (u.kind === "veil") { const o = t < 0.4 ? 1 - ease(clamp(t / 0.4)) : t > D - 0.4 ? ease(clamp((t - (D - 0.4)) / 0.4)) : 0; u.el.style.opacity = o.toFixed(3); u.el.style.visibility = o > 0.002 ? "visible" : "hidden"; }
+	}
+}
+function talkBeat(k, b, s0) {
+	const v = voiceOf(b);
+	if (v) talk(k, s0, s0 + v.dur, { fps: 30, v: v.env });
+	else talk(k, s0 + 0.08, s0 + beatSeconds(b) - 0.45);
+}
+function autoTalk(scene) {
+	for (const it of CHARS) { const k = it.k; if (!k.who) continue; scene.beats.forEach((b, i) => { if (b[0] === k.who) talkBeat(k, b, timing.starts[i]); }); }
+}
+
+// ---------------- scene helpers ----------------
+// Everything added while fn runs comes back as a group, so a whole "page" can be cleared later.
+function group(fn) { const g = [], prev = GROUP; GROUP = g; fn(); GROUP = prev; return g; }
+function clearAt(t, g, dur = 0.35) { for (const it of g) if (it.el) { it.until = t; it.outHow = "fade"; it.outDur = dur; } }
+// a photo dropped onto the page at time t
+function P(t, key, x, y, w, h, o = {}) { const e = photo(key, x, y, w, h, o); S.ph(t, e, o.quiet ? { quiet: true } : undefined); return e; }
+// quiet write-on text (the photos and big numbers get the sound)
+const W = (t, x, y, str, o = {}) => S.w(t, x, y, str, { quiet: true, ...o });
+// a big number or key word in marker with a highlighter swipe, and a smaller line or two under it
+function stat(t, x, y, big, small, o = {}) {
+	const size = o.size || 50, w = textWidth(big, { font: "Marker", size }), left = o.anchor === "start", x0 = left ? x : x - w / 2;
+	add(t, hlBar(x0 - 10, y - size * 0.74, w + 20, size * 0.84, o.hl || OR, 0.42), "write", 0.3, { quiet: true });
+	S.w(t + 0.08, x0, y, big, { font: "Marker", size, color: o.color || INK, quiet: !!o.quiet });
+	if (small) W(t + 0.7, x, y + (o.gap || size * 0.76), small, { size: o.small || 26, anchor: left ? "start" : "middle", color: o.scol || INK });
+}
+// "How to spot it" note taped to the page
+function spot(t, x, y, w, h, kind, line1, line2) {
+	S.p(t, G(callout(x, y, w, h, TYPE[kind]), txt(x + w / 2, y + h * 0.42, line1, { size: 27, anchor: "middle", color: TYPE[kind], bold: 0.6 }), txt(x + w / 2, y + h * 0.8, line2, { size: 32, anchor: "middle", bold: 0.8 })), 0.4);
+}
+
+// ---------------- scenes ----------------
+// Photo-first: every scene is a page of real pictures with a few key words. The hosts stand on the page only
+// in the intro and the wrap-up; the rest of the time a small corner badge shows who is talking.
+const SCENES = {};
+// 0. Title card over Seoul at dusk.
+SCENES[0] = () => {
+	S.f(0, fullPhoto("seoul_wide", { dim: 0.12, kb: { zoom: 0.14, dx: 0, dy: 0 } }), 0.01, { quiet: true });
+	const sh = { anchor: "middle", outline: "rgba(0,0,0,0.5)", ow: 7, quiet: true };
+	S.w(0.8, 640, 318, "FROM SEOUL TO THE WORLD", { ...sh, font: "Marker", size: 80, color: "#FFFFFF" }); sfx(0.8, "swish");
+	S.w(1.9, 640, 388, "How K-pop spread across the globe", { ...sh, size: 42, color: "#FFFFFF", ow: 5 });
+	S.w(3.0, 640, 642, "Sai & Allen  •  AP Human Geography  •  Topics 3.4 and 3.6", { ...sh, size: 28, color: "#FFE3C2", ow: 4 });
+};
+// 1. Intro: both hosts stand on the page.
+SCENES[1] = (B) => {
+	S.title(B(0) + 0.1, "From Seoul to the World");
+	W(B(0) + 1.0, 62, 130, "How K-pop spread across the globe", { size: 30, color: GRAY });
+	const sai = SAI(118, 700, 0.92, { pose: "pockets", look: 0.3 }); S.enter(0.15, sai, "fade", { dur: 0.5 });
+	act(sai, B(0) + 0.1, { pose: "wave", mood: "happy" }); act(sai, B(1) + 0.3, { pose: "pockets", look: 0.6, mood: "cool" });
+	S.f(B(0) + 0.7, nameTag(64, 284, "SAI"), 0.35, { quiet: true });
+	const al = ALLEN(1176, 700, 0.92, { pose: "rest", look: -0.3 }); S.enter(0.15, al, "fade", { dur: 0.5 });
+	act(al, B(1) + 0.1, { pose: "wave", mood: "beam" }); act(al, B(1) + 2.6, { pose: "rest", look: -0.5, mood: "happy" });
+	S.f(B(1) + 0.3, nameTag(1112, 284, "ALLEN"), 0.35, { quiet: true });
+	P(B(2) + 0.3, "seoul_city", 290, 186, 320, 212, { rot: -1.5, caption: "one city: Seoul" });
+	S.d(B(2) + 2.3, arrow(636, 304, 664, 304, { color: ORT, w: 4, head: 14 }), 0.3, { quiet: true });
+	P(B(2) + 2.5, "earth_night", 670, 186, 320, 212, { rot: 1.5, caption: "...to the whole world" });
+	act(sai, B(2) + 0.3, { pose: "present", look: 0.6, mood: "happy" }); act(sai, B(3), { pose: "pockets", mood: "cool" });
+	act(al, B(3) + 0.1, { pose: "presentL", look: -0.6, mood: "beam" }); act(al, B(3) + 4.6, { pose: "rest", mood: "happy" });
+	S.p(B(3) + 0.7, tag(305, 500, 310, 56, "3.4  Types of diffusion", INK, 28));
+	S.p(B(3) + 2.9, tag(685, 500, 310, 56, "3.6  Causes of diffusion today", ORT, 24));
+};
+// 2. What you'll learn: three goals, each with a photo.
+SCENES[2] = (B) => {
+	S.title(B(0), "By the end, you can...");
+	const cols = [["IDENTIFY", "the 4 types of diffusion", "", "relocation • contagious\nhierarchical • stimulus", "bts_jump", "xMidYMid"],
+		["EXPLAIN", "why the internet made it", "spread faster and farther", "", "phone_glow", "xMidYMid"],
+		["DESCRIBE", "how K-pop is changing", "cultures around the world", "", "hangul_class", "xMidYMin"]];
+	cols.forEach(([verb, l1, l2, sub, key, align], i) => {
+		const x = 50 + i * 405, t = B(i + 1), t0 = B(0) + 0.9 + i * 0.35;
+		// the three verbs show up first, then each one gets its photo and its check
+		S.d(t0, rect(x + 4, 478, 46, 46, { strokeWidth: 2.6, fill: WHITE, fillStyle: "solid" }), 0.35, { quiet: true });
+		W(t0 + 0.15, x + 66, 516, verb, { size: 42, font: "Marker" });
+		P(t + 0.2, key, x, 176, 350, 252, { rot: [-1.2, 1, -1][i], align });
+		W(t + 0.7, x + 6, 572, l1, { size: 31, bold: 0.6 });
+		if (l2) W(t + 1.3, x + 6, 612, l2, { size: 31, bold: 0.6 });
+		if (sub) W(t + 1.5, x + 6, 614, sub, { size: 25, color: GRAY });
+		S.check(t + 2.0, x + 10, 502, 1.1);
+	});
+};
+// 3. The hook: K-pop is everywhere, and three numbers that prove it.
+SCENES[3] = (B) => {
+	S.title(B(0) + 0.1, "K-pop is everywhere");
+	const first = group(() => {
+		P(B(0) + 0.3, "dance", 50, 132, 500, 300, { rot: -1.2, caption: "K-pop fans dancing in Helsinki, Finland" });
+		[["tiktok", "TikTok", 2.0], ["radio", "the radio", 2.9], ["phone_hand", "our playlists", 3.7]].forEach(([key, cap2, dt], i) => P(B(0) + dt, key, 596 + i * 208, 186, 180, 122, { rot: [1.5, -1, 1][i], caption: cap2, capSize: 22 }));
+		P(B(1) + 0.3, "hangul_sign", 680, 392, 400, 222, { rot: 1, caption: "Korean is written in Hangul" });
+		W(B(1) + 2.6, 60, 560, "Most of the songs are in Korean...", { size: 32 });
+		W(B(1) + 3.6, 60, 604, "and people still listen all over the world.", { size: 32, bold: 0.6 });
+	});
+	clearAt(B(2) - 0.4, first);
+	const cols = [[60, B(2), "psy_stage", "PSY, \"Gangnam Style\" (2012)", "1 BILLION", "views: the first YouTube\nvideo ever to get there"], [475, B(3), "bts_stage", "BTS", "#1", "\"Dynamite\" debuted on the\nBillboard Hot 100 (2020)"], [890, B(4), "crowd", "a K-pop crowd in Seoul", "225 MILLION", "Korean Wave fans\naround the world (2023)"]];
+	cols.forEach(([x, t, key, cap2, big, small], i) => { P(t + 0.1, key, x, 176, 310, 190, { rot: [-1.2, 1, -1][i], caption: cap2, capSize: 21 }); stat(t + 1.2, x + 165, 478, big, small, { size: 50, small: 25 }); });
+	S.p(B(5) + 0.3, G(callout(250, 590, 780, 104, ORT), txt(640, 636, "DIFFUSION", { size: 46, anchor: "middle", font: "Marker", color: ORT }), txt(640, 676, "how a cultural trait spreads from place to place", { size: 28, anchor: "middle" })), 0.4);
+};
+// 4. The hearth, then the timeline.
+SCENES[4] = (B) => {
+	S.title(B(0) + 0.1, "Where it started: the hearth");
+	const first = group(() => {
+		P(B(0) + 0.3, "seoul_neon", 50, 132, 560, 330, { rot: -1, caption: "Seoul, South Korea" });
+		stat(B(0) + 1.0, 690, 222, "HEARTH", null, { size: 62, anchor: "start" });
+		W(B(0) + 1.7, 690, 270, "the place where a", { size: 32 }); W(B(0) + 2.1, 690, 310, "cultural trait begins", { size: 32 });
+		S.f(B(0) + 2.4, miniMap(690, 340, 520, [["seoul", "Seoul", -18, -16]]), 0.5, { quiet: true });
+	});
+	clearAt(B(1) - 0.4, first);
+	const cards = [[B(1), "seo_taiji", "Seo Taiji", "1992", "Seo Taiji and Boys:\nhip-hop + Korean pop"], [B(2), "newspaper", "a newsstand in Beijing", "1999", "named the\n\"Korean Wave\""], [B(2) + 4.1, "boa", "BoA", "2002", "#1 in Japan"],
+		[B(3) + 1.3, "psy_dance", "PSY", "2012", "\"Gangnam Style\""], [B(3) + 2.7, "bts_wh", "BTS", "2020", "\"Dynamite\""], [B(3) + 4.3, "netflix", "the movie's directors", "2025", "KPop Demon Hunters:\nNetflix's most-watched"]];
+	S.d(B(1) - 0.1, line(50, 372, 1230, 372, { strokeWidth: 3 }), 0.6, { quiet: true });
+	cards.forEach(([t, key, cap2, yr, note], i) => {
+		const x = 46 + i * 200, cx = x + 96;
+		P(t + 0.1, key, x, 168, 172, 120, { rot: [-1.5, 1, -1, 1.5, -1, 1][i], caption: cap2, capSize: 19, tape: false, align: "xMidYMin" });
+		S.p(t + 0.4, circ(cx, 372, 22, { fill: i < 3 ? INK : OR, fillStyle: "solid", stroke: INK }), 0.3, { quiet: true });
+		W(t + 0.6, cx, 416, yr, { size: 32, anchor: "middle", font: "Marker" }); W(t + 1.0, cx, 448, note, { size: 21, anchor: "middle" });
+	});
+	W(B(3) + 0.2, 746, 150, "then came the internet", { size: 26, color: ORT, bold: 0.5, anchor: "middle" });
+	S.p(B(4) + 0.3, G(callout(60, 528, 560, 150, BLUEP), txt(340, 580, "DISTANCE DECAY", { size: 40, anchor: "middle", font: "Marker", color: BLUEP }), txt(340, 620, "at first it spread to nearby countries:", { size: 26, anchor: "middle" }), txt(340, 654, "the farther away, the weaker the spread", { size: 26, anchor: "middle", bold: 0.5 })), 0.4);
+	S.p(B(4) + 4.3, G(callout(660, 528, 560, 150, ORT), txt(940, 580, "THEN IT WENT ONLINE", { size: 40, anchor: "middle", font: "Marker", color: ORT }), txt(940, 620, "and distance", { size: 26, anchor: "middle" }), txt(940, 654, "mattered a lot less", { size: 26, anchor: "middle", bold: 0.5 })), 0.4);
+};
+// 5. The four types on one page.
+SCENES[5] = (B) => {
+	S.title(B(0), "2 big kinds of diffusion");
+	S.d(B(1), box(45, 168, 300, 522, BLUEP), 0.6, { quiet: true });
+	W(B(1) + 0.3, 195, 212, "RELOCATION", { size: 32, anchor: "middle", color: BLUEP, font: "Marker" });
+	P(B(1) + 0.6, "plane", 70, 236, 230, 165, { rot: -1.2 });
+	W(B(1) + 1.4, 195, 478, "people MOVE", { size: 30, anchor: "middle", bold: 0.7 }); W(B(1) + 2.0, 195, 516, "and bring their", { size: 28, anchor: "middle" }); W(B(1) + 2.4, 195, 552, "culture with them", { size: 28, anchor: "middle" });
+	S.d(B(2), box(375, 168, 860, 522, INK), 0.6, { quiet: true });
+	W(B(2) + 0.3, 805, 212, "EXPANSION", { size: 32, anchor: "middle", font: "Marker" });
+	W(B(2) + 1.2, 805, 248, "spreads to more people and stays strong at home", { size: 26, anchor: "middle", color: GRAY });
+	const cols = [[400, B(3), "contagious", "phones", "person to person,", "like a virus"], [682, B(4), "hierarchical", "company", "top down: stars,", "companies, big cities"], [964, B(5), "stimulus", "katseye", "the idea changes", "to fit a new culture"]];
+	cols.forEach(([x, t, kind, key, l1, l2], i) => {
+		P(t + 0.1, key, x, 276, 226, 150, { rot: [-1, 1, -1][i], tape: false });
+		W(t + 0.6, x + 123, 492, kind.toUpperCase(), { size: 29, anchor: "middle", color: TYPE[kind], font: "Marker" });
+		W(t + 1.1, x + 123, 530, l1, { size: 25, anchor: "middle" }); W(t + 1.5, x + 123, 562, l2, { size: 25, anchor: "middle" });
+	});
+	S.p(B(6) + 0.1, tag(560, 610, 490, 52, "Let's find each one in K-pop", OR, 30, INK), 0.4);
+};
+// 6. Relocation.
+SCENES[6] = (B) => {
+	S.title(B(0), "1. RELOCATION: people move");
+	P(B(0) + 0.4, "airport", 50, 136, 330, 212, { rot: -1.5, caption: "Incheon Airport, near Seoul", capSize: 21 });
+	P(B(1) + 0.2, "koreatown", 440, 136, 360, 232, { rot: 1, caption: "Koreatown, Los Angeles", capSize: 22 });
+	P(B(1) + 3.6, "noraebang", 870, 150, 320, 205, { rot: -1, caption: "noraebang: Korean karaoke", capSize: 21 });
+	stat(B(2) + 0.2, 60, 470, "~7 MILLION", "Koreans live outside Korea", { size: 50, anchor: "start", hl: BLUEP, small: 27 });
+	W(B(2) + 2.6, 60, 548, "about 2.5 million of them in the U.S.", { size: 25, color: GRAY });
+	// both directions between Seoul and Los Angeles
+	W(B(3) + 0.2, 500, 488, "SEOUL", { size: 34, font: "Marker" }); W(B(3) + 0.2, 1200, 488, "LOS ANGELES", { size: 34, font: "Marker", anchor: "end" });
+	S.d(B(3) + 0.5, arrow(620, 468, 960, 468, { color: BLUEP, w: 3.4 }), 0.5, { quiet: true }); W(B(3) + 0.8, 790, 456, "Korean immigrants", { size: 23, anchor: "middle", color: BLUEP });
+	S.d(B(3) + 2.4, arrow(960, 500, 620, 500, { color: ORT, w: 3.4 }), 0.5, { quiet: true }); W(B(3) + 2.8, 790, 530, "Solid brings R&B + hip-hop (1990s)", { size: 23, anchor: "middle", color: ORT });
+	W(B(3) + 1.2, 790, 570, "it works both ways", { size: 28, anchor: "middle", bold: 0.6 });
+	spot(B(4) + 0.2, 330, 596, 620, 104, "relocation", "How to spot it:", "look for people MOVING to a new place");
+};
+// 7. Contagious.
+SCENES[7] = (B) => {
+	S.title(B(0), "2. CONTAGIOUS: it goes viral");
+	const first = group(() => {
+		P(B(1) + 0.1, "phones", 50, 136, 330, 212, { rot: -1.5, caption: "one share at a time", capSize: 22 });
+		W(B(1) + 1.2, 215, 436, "1 → 2 → 4 → 8 → ...", { size: 38, anchor: "middle", font: "Marker", color: REDP });
+		P(B(2) + 0.2, "psy_dance", 440, 136, 360, 232, { rot: 1, caption: "PSY and the horse dance (2012)", capSize: 21 });
+		stat(B(2) + 4.6, 630, 478, "1 BILLION views", "in 159 days", { size: 44, hl: REDP, small: 28 });
+		P(B(3) + 0.3, "fifty", 870, 172, 320, 205, { rot: -1, caption: "FIFTY FIFTY (2023)", capSize: 21 });
+		W(B(3) + 2.2, 1040, 458, "a sped-up \"Cupid\" clip on TikTok", { size: 24, anchor: "middle" });
+		stat(B(3) + 5.0, 1040, 528, "#17", "on the Billboard Hot 100", { size: 50, hl: REDP, small: 26 });
+		W(B(3) + 7.6, 1040, 606, "and the group was brand new", { size: 24, anchor: "middle", color: GRAY });
+	});
+	clearAt(B(4) - 0.4, first);
+	P(B(4) + 0.1, "dance", 50, 136, 560, 340, { rot: -1, caption: "K-pop random play dance in Helsinki, Finland (2025)", capSize: 21 });
+	W(B(4) + 0.3, 690, 212, "Fans helped too:", { size: 34, bold: 0.7 });
+	["shared clips", "translated lyrics", "taught each other the dances"].forEach((s2, i) => { const t = B(4) + 1.0 + i * 1.0, y = 268 + i * 52; S.check(t, 696, y - 8, 0.8, REDP); W(t + 0.2, 746, y, s2, { size: 32 }); });
+	S.p(B(5) + 0.2, G(callout(680, 440, 540, 150, REDP), txt(950, 492, "Helsinki is about 4,400 miles from Seoul", { size: 27, anchor: "middle" }), txt(950, 532, "Online, a trend can come from", { size: 28, anchor: "middle", bold: 0.6 }), txt(950, 568, "thousands of miles away", { size: 28, anchor: "middle", bold: 0.6 })), 0.4);
+};
+// 8. Hierarchical.
+SCENES[8] = (B) => {
+	S.title(B(0), "3. HIERARCHICAL: from the top down");
+	// the pyramid: who gets it first
+	S.d(B(0) + 0.9, rpoly([[215, 150], [40, 470], [390, 470]], { stroke: VIOP, strokeWidth: 3.2, fill: A(VIOP, 0.45), fillStyle: "hachure", hachureGap: 11, fillWeight: 0.8 }), 0.9, { quiet: true });
+	S.d(B(0) + 1.6, line(157, 256, 273, 256, { stroke: VIOP }), 0.3, { quiet: true }); S.d(B(0) + 1.8, line(99, 362, 331, 362, { stroke: VIOP }), 0.3, { quiet: true });
+	W(B(0) + 1.9, 215, 232, "stars", { size: 22, anchor: "middle", bold: 0.5 }); W(B(0) + 2.1, 215, 318, "big companies", { size: 23, anchor: "middle", bold: 0.5 }); W(B(0) + 2.3, 215, 424, "big cities, then everyone", { size: 23, anchor: "middle", bold: 0.5 });
+	S.d(B(0) + 2.4, arrow(420, 180, 420, 450, { color: VIOP, w: 3.2 }), 0.5, { quiet: true });
+	P(B(1) + 0.2, "company", 470, 136, 320, 205, { rot: 1, caption: "the big companies are in Seoul", capSize: 21 });
+	W(B(1) + 2.4, 640, 424, "SM • YG • JYP • HYBE", { size: 32, anchor: "middle", color: VIOP, font: "Marker" });
+	W(B(1) + 4.2, 640, 460, "decide where groups launch", { size: 24, anchor: "middle" });
+	P(B(2) + 0.2, "katy", 880, 172, 300, 205, { rot: -1, caption: "Katy Perry (2012)", capSize: 21, align: "xMidYMin" });
+	W(B(2) + 2.2, 1040, 458, "stars tweeted about it...", { size: 24, anchor: "middle" }); W(B(2) + 4.4, 1040, 490, "then Bieber's manager signed PSY", { size: 24, anchor: "middle", bold: 0.5 });
+	P(B(3) + 0.2, "kcon", 50, 500, 250, 150, { rot: -1.2, caption: "KCON in Los Angeles (2015)", capSize: 19 });
+	W(B(3) + 1.0, 340, 548, "Big cities first:", { size: 28, bold: 0.6 }); W(B(3) + 2.6, 340, 586, "the 1st KCON was near", { size: 25 }); W(B(3) + 3.4, 340, 618, "Los Angeles (2012)", { size: 25, color: VIOP, bold: 0.5 });
+	W(B(4) + 0.2, 930, 556, "\"Gangnam Style\" was both:", { size: 27, anchor: "middle" });
+	S.p(B(4) + 1.2, typeTag(690, 574, 236, 46, 2, "contagious", 21), 0.35, { quiet: true }); S.p(B(4) + 2.2, typeTag(940, 574, 250, 46, 3, "hierarchical", 21), 0.35, { quiet: true });
+	S.p(B(5) + 0.2, tag(700, 636, 480, 52, "1 trend, more than 1 way", OR, 30, INK), 0.4);
+};
+// 9. Stimulus.
+SCENES[9] = (B) => {
+	S.title(B(0), "4. STIMULUS: the idea changes");
+	W(B(0) + 1.6, 62, 132, "the idea spreads, but it changes to fit", { size: 30, color: GRAY });
+	P(B(1) + 0.2, "hiphop", 50, 172, 290, 190, { rot: -1.5, caption: "American hip-hop", capSize: 22 });
+	S.d(B(1) + 2.6, arrow(372, 280, 420, 280, { color: ORT, w: 4, head: 14 }), 0.3, { quiet: true });
+	P(B(1) + 3.0, "seo_taiji", 440, 172, 290, 190, { rot: 1, caption: "Seo Taiji", capSize: 22, align: "xMidYMin" });
+	W(B(1) + 4.4, 395, 446, "Seo Taiji and Boys added Korean lyrics (1992)", { size: 25, anchor: "middle" });
+	P(B(2) + 0.2, "katseye", 830, 172, 370, 232, { rot: -1, caption: "KATSEYE: based in the U.S.", capSize: 22, align: "xMidYMin" });
+	W(B(2) + 3.2, 1025, 486, "trained the K-pop way", { size: 27, anchor: "middle" }); W(B(2) + 4.8, 1025, 522, "but they sing in ENGLISH", { size: 27, anchor: "middle", bold: 0.6, color: ORT });
+	P(B(3) + 0.2, "bts_wh2", 50, 482, 250, 150, { rot: -1.2, caption: "BTS at the White House", capSize: 20 });
+	W(B(3) + 0.9, 340, 540, "\"Dynamite\" (2020):", { size: 27, bold: 0.6 }); W(B(3) + 1.7, 340, 576, "all in English", { size: 27 }); W(B(3) + 2.4, 340, 610, "to reach the world", { size: 27 });
+	spot(B(4) + 0.2, 600, 580, 640, 104, "stimulus", "How to spot it:", "an idea that CHANGED to fit a new place");
+};
+// 10. Before and after the internet.
+SCENES[10] = (B) => {
+	S.title(B(0), "Why it spread so fast (Topic 3.6)");
+	S.d(B(0) + 1.0, line(640, 150, 640, 540, { strokeWidth: 2.4, strokeLineDash: [10, 10] }), 0.5, { quiet: true });
+	W(B(0) + 1.4, 330, 176, "BEFORE the internet", { size: 32, anchor: "middle", font: "Marker", color: GRAY });
+	W(B(0) + 2.2, 905, 176, "WITH the internet", { size: 32, anchor: "middle", font: "Marker", color: ORT });
+	[["radio", "radio", 0.9], ["tv", "TV", 1.8], ["cds", "CDs", 2.5]].forEach(([key, cap2, dt], i) => P(B(1) + dt, key, 44 + i * 196, 200, 166, 118, { rot: [-1.5, 1, -1][i], caption: cap2, capSize: 22, tape: false }));
+	W(B(1) + 3.4, 330, 426, "one country at a time", { size: 30, anchor: "middle", bold: 0.6 });
+	W(B(1) + 5.0, 330, 468, "record labels decided", { size: 27, anchor: "middle" }); W(B(1) + 5.8, 330, 502, "what people got to hear", { size: 27, anchor: "middle" });
+	P(B(2) + 0.3, "tiktok", 668, 200, 250, 168, { rot: -1, caption: "YouTube and TikTok", capSize: 21 });
+	P(B(2) + 4.6, "family_phone", 952, 200, 250, 168, { rot: 1, caption: "fans share it", capSize: 21 });
+	W(B(2) + 1.6, 940, 452, "everywhere at the same time", { size: 30, anchor: "middle", bold: 0.6 });
+	W(B(2) + 5.0, 940, 494, "fans do the spreading themselves", { size: 27, anchor: "middle" });
+	S.p(B(3) + 0.1, callout(300, 566, 680, 122, ORT), 0.4);
+	stat(B(3) + 0.4, 640, 622, "101.1 MILLION views", null, { size: 46 });
+	W(B(3) + 1.6, 640, 664, "in 24 hours: \"Dynamite\" on YouTube (2020)", { size: 27, anchor: "middle" });
+};
+// 11. Time-space convergence.
+SCENES[11] = (B) => {
+	S.title(B(0), "TIME-SPACE CONVERGENCE");
+	P(B(0) + 0.5, "earth_night", 50, 134, 400, 232, { rot: -1, caption: "Earth from space (NASA)", capSize: 21 });
+	W(B(0) + 2.2, 520, 196, "better technology", { size: 34 });
+	W(B(0) + 3.4, 520, 246, "= ideas spread FASTER", { size: 34, bold: 0.7 });
+	W(B(0) + 4.9, 520, 296, "= faraway places feel CLOSER", { size: 34, bold: 0.7, color: ORT });
+	W(B(1) + 0.1, 60, 466, "FASTER", { size: 40, font: "Marker", color: ORT });
+	P(B(1) + 0.9, "psy_stage", 60, 484, 120, 76, { rot: -1.5, tape: false }); W(B(1) + 1.6, 220, 520, "159 days", { size: 36, font: "Marker" }); W(B(1) + 2.6, 220, 552, "to 1 billion views (2012)", { size: 24 });
+	P(B(1) + 3.8, "bts_stage", 60, 592, 120, 76, { rot: 1.5, tape: false }); W(B(1) + 4.4, 220, 628, "1 day", { size: 36, font: "Marker", color: ORT }); W(B(1) + 5.2, 220, 660, "to 100+ million views (2020)", { size: 24 });
+	W(B(2) + 0.1, 660, 466, "FARTHER", { size: 40, font: "Marker", color: ORT });
+	S.d(B(2) + 1.2, donut(752, 580, 84, 0.89, OR), 0.8, { quiet: true });
+	W(B(2) + 1.9, 752, 594, "89%", { size: 40, anchor: "middle", font: "Marker" });
+	W(B(2) + 2.4, 866, 546, "of K-pop's YouTube views", { size: 27 }); W(B(2) + 3.4, 866, 582, "came from OUTSIDE", { size: 27, bold: 0.6 }); W(B(2) + 3.9, 866, 618, "South Korea (2019)", { size: 27, bold: 0.6 });
+	for (let k = 0; k < 10; k++) S.p(B(3) + 0.2 + k * 0.05, circ(880 + k * 30, 652, 22, { fill: k === 0 ? OR : "#CFC9BC", fillStyle: "solid", stroke: INK, strokeWidth: 1.6 }), 0.25, { quiet: true });
+	W(B(3) + 0.9, 866, 694, "about 1 in 10 from the hearth", { size: 24, color: ORT, bold: 0.5 });
+};
+// 12. Three effects on culture.
+SCENES[12] = (B) => {
+	S.title(B(0), "One playlist, 3 effects");
+	const panel = (x, t, c, head, sub, key, cap2, align) => {
+		S.d(t, box(x, 168, 370, 522, c, WHITE), 0.6, { quiet: true });
+		W(t + 0.3, x + 185, 212, head, { size: 30, anchor: "middle", color: c, font: "Marker" });
+		W(t + 1.3, x + 185, 246, sub, { size: 24, anchor: "middle", color: GRAY });
+		P(t + 2.0, key, x + 25, 264, 300, 190, { rot: 0, caption: cap2, capSize: 20, tape: false, align: align || "xMidYMid" });
+	};
+	panel(40, B(1), BLUEP, "1. CONVERGENCE", "cultures get more alike", "oed", "Oxford English Dictionary");
+	stat(B(1) + 4.6, 225, 568, "+26", "Korean words added (2021)", { size: 50, hl: BLUEP, small: 25 });
+	W(B(1) + 7.0, 225, 650, "hallyu • K-drama • mukbang", { size: 24, anchor: "middle", color: BLUEP, bold: 0.4 });
+	panel(455, B(2), GREENP, "2. LANGUAGE", "English AND Korean spread", "hangul_class", "a Korean class in London", "xMidYMin");
+	stat(B(2) + 5.4, 640, 568, "+38%", "Korean classes at", { size: 50, hl: GREENP, small: 25 });
+	W(B(2) + 7.0, 640, 638, "U.S. colleges (2016-2021)", { size: 25, anchor: "middle" });
+	panel(870, B(3), REDP, "3. DIVERGENCE", "places push back", "pyongyang", "Pyongyang, North Korea");
+	W(B(3) + 4.2, 1055, 556, "North Korea: a tough law", { size: 25, anchor: "middle", bold: 0.5 }); W(B(3) + 5.2, 1055, 588, "against South Korean media (2020)", { size: 22, anchor: "middle" });
+	W(B(3) + 8.3, 1055, 636, "China: quiet limits", { size: 25, anchor: "middle", bold: 0.5 }); W(B(3) + 9.2, 1055, 668, "on K-pop since 2016", { size: 22, anchor: "middle" });
+};
+// 13. Wrap-up, with both hosts back on the page.
+const KINDS = ["relocation", "contagious", "hierarchical", "stimulus"];
+SCENES[13] = (B) => {
+	S.title(B(0), "Wrap-up: all 4 types");
+	const KEY = { relocation: ["koreatown", "people MOVE"], contagious: ["psy_dance", "it goes VIRAL"], hierarchical: ["katy", "from the TOP down"], stimulus: ["katseye", "the idea CHANGES"] };
+	KINDS.forEach((k, i) => {
+		const x = 50 + i * 272, t = B(0) + 0.5 + i * 0.5;
+		P(t, KEY[k][0], x, 168, 226, 132, { rot: [-1.2, 1, -1, 1.2][i], tape: false, quiet: i > 0, align: k === "stimulus" || k === "hierarchical" ? "xMidYMin" : "xMidYMid" });
+		S.p(t + 0.3, typeTag(x + 4, 326, 240, 42, i + 1, k, 20), 0.3, { quiet: true });
+		W(t + 0.5, x + 124, 400, KEY[k][1], { size: 25, anchor: "middle" });
+	});
+	W(B(0) + 3.3, 640, 462, "...and the internet sped them all up", { size: 32, anchor: "middle", bold: 0.6, color: ORT });
+	S.p(B(1) + 1.4, tag(330, 492, 300, 46, "brings people together", BLUEP, 24), 0.35); S.p(B(1) + 3.4, tag(650, 492, 300, 46, "some places push back", REDP, 24), 0.35);
+	const sa = SAI(140, 706, 0.6, { pose: "pockets", look: 0.4 }); S.enter(B(2) - 0.6, sa, "fade", { dur: 0.5 });
+	const al = ALLEN(1140, 706, 0.6, { pose: "rest", look: -0.4 }); S.enter(B(2) - 0.6, al, "fade", { dur: 0.5 });
+	act(al, B(2) + 0.1, { pose: "wave", mood: "beam" }); act(al, B(3), { pose: "rest", look: -0.6, mood: "happy" }); act(al, B(4), { pose: "wave", mood: "beam" });
+	act(sa, B(3), { pose: "wave", mood: "happy" }); act(sa, B(4) + 0.6, { pose: "pockets", mood: "proud", look: 0.5 });
+	S.big(B(2) + 0.2, 640, 610, "Thanks for watching!", { size: 56 });
+	W(B(4) + 0.1, 640, 672, "See you next time!", { size: 36, anchor: "middle", font: "Marker", color: ORT });
+};
+// 14. Photo credits, in two columns.
+SCENES[14] = () => {
+	S.w(0.3, 640, 70, "Photo credits", { size: 42, anchor: "middle", font: "Marker", quiet: true });
+	S.w(0.7, 640, 104, "All photos are free to reuse (public domain or Creative Commons), via Wikimedia Commons. Thank you!", { size: 20, anchor: "middle", color: GRAY, quiet: true });
+	const list = Object.values(PHOTOS).filter((p) => p.used !== false).map((p) => `${p.label}: ${p.author} (${p.license})`);
+	list.push("World map: Natural Earth (public domain)");
+	const half = Math.ceil(list.length / 2), pitch = Math.min(30, 500 / half);
+	list.forEach((s2, i) => { const col = i < half ? 0 : 1, row = col ? i - half : i; S.f(1.0 + i * 0.04, txt(52 + col * 600, 146 + row * pitch, s2, { size: 15.5 }), 0.4, { quiet: true }); });
+	S.w(1.6, 640, 694, "Made by Sai & Allen for AP Human Geography", { size: 26, anchor: "middle", color: ORT, bold: 0.6, quiet: true });
+};
+
+// ---------------- thumbnail ----------------
+function buildThumb() {
+	for (const L of [cam, ui]) while (L.firstChild) L.removeChild(L.firstChild);
+	items = []; CHARS = []; SKS = []; seed = 4242; cam.setAttribute("transform", "");
+	cam.appendChild(fullPhoto("seoul_neon", { dim: 0.45 }));
+	cam.appendChild(photo("psy_stage", 770, 40, 420, 264, { rot: 4 }));
+	cam.appendChild(photo("bts_stage", 660, 350, 320, 200, { rot: -5 }));
+	cam.appendChild(photo("dance", 940, 420, 290, 190, { rot: 6 }));
+	const bar = (x, y, w, h, r) => { const e = el("rect", { x, y, width: w, height: h, rx: 8, fill: "#E8731A" }); e.setAttribute("transform", `rotate(${r} ${x + w / 2} ${y + h / 2})`); return e; };
+	const w1 = textWidth("HOW K-POP", { font: "Marker", size: 118 }), w2 = textWidth("WENT GLOBAL", { font: "Marker", size: 118 });
+	cam.appendChild(bar(36, 96, w1 + 44, 128, -1.2)); cam.appendChild(bar(36, 240, w2 + 44, 128, -1.2));
+	const o = { size: 118, font: "Marker", color: "#FFFFFF", outline: "rgba(20,12,6,0.9)", ow: 10 };
+	const t1 = txt(58, 200, "HOW K-POP", o), t2 = txt(58, 344, "WENT GLOBAL", o);
+	t1.setAttribute("transform", "rotate(-1.2 300 160)"); t2.setAttribute("transform", "rotate(-1.2 300 304)");
+	cam.appendChild(t1); cam.appendChild(t2);
+	cam.appendChild(tag(46, 420, 500, 72, "The 4 types of diffusion", WHITE, 42, INK));
+	cam.appendChild(txt(50, 560, "AP Human Geography  •  Topics 3.4 and 3.6", { size: 34, color: "#FFE3C2", outline: "rgba(0,0,0,0.6)", ow: 5 }));
+}
+
+// ---------------- build / render API ----------------
+function build(id) {
+	while (cam.firstChild) cam.removeChild(cam.firstChild);
+	items = []; SFX = []; CHARS = []; LATER = []; SKS = []; GROUP = null; seed = id * 1000 + 7;
+	const scene = SCRIPT.find((s) => s.id === id);
+	timing = sceneTiming(scene);
+	const B = (i) => timing.starts[i];
+	SCENES[id](B);
+	autoTalk(scene);
+	uiBuild(scene);
+	LATER.forEach((f) => f());
+	// facecam hosts were created in uiBuild, so give them their talk windows too
+	for (const it of CHARS) if (it.isCam) scene.beats.forEach((b, i) => { if (b[0] === it.k.who) talkBeat(it.k, b, timing.starts[i]); });
+	sfx(0.05, "swish");
+	cur = id;
+	return { duration: timing.duration, sfx: SFX };
+}
+function render(id, t, offset) {
+	if (cur !== id) build(id);
+	LT = t; GT = (offset || 0) + t;
+	apply(t); camAt(t); uiUpdate(t);
+	return true;
+}
+const preload = Object.values(window.PHOTOS || {}).map((p) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = p.src; }));
+const preImgs = ["paper.jpg", "grain.jpg"].map((s) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = s; }));
+window.ready = Promise.all([document.fonts.load("40px Hand"), document.fonts.load("40px Marker"), ...preload, ...preImgs]).then(() => true);
+</script>
+</body></html>

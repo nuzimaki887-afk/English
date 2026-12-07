@@ -4,28 +4,57 @@ An AP Human Geography mini-lesson by Sai and Allen on Topic 3.4 (types of diffus
 
 Chapters:
 0:00 Intro
-0:29 What you'll learn
-0:46 The hook
-1:24 The timeline
-2:10 The four types
-2:43 Relocation
-3:18 Contagious
-3:55 Hierarchical
-4:30 Stimulus
-5:02 Before vs. after the internet
-5:29 Time-space convergence
-5:57 Effects on culture
-6:37 Wrap-up
+0:23 What you'll learn
+0:37 The hook
+1:05 The timeline
+1:42 The four types
+2:08 Relocation
+2:36 Contagious
+3:10 Hierarchical
+3:38 Stimulus
+4:03 Before vs. after the internet
+4:25 Time-space convergence
+4:48 Effects on culture
+5:22 Wrap-up
 
 Photo credits (all free to reuse, from Wikimedia Commons):
-- Seoul at dusk: Takipoint123, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Seoul_night_skyline_2018.jpg
-- Seoul skyline: kallerna, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:N_Seoul_Tower_view_2.jpg
-- PSY performing (2012): Korea.net / Korean Culture and Information Service (Jeon Han), CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Gangnam_Style_PSY_05logo_(8037754861).jpg
-- PSY concert crowd, Seoul (2012): Korea.net / Korean Culture and Information Service (Jeon Han), CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:PSY_Gangnam_Style_Seoul_05_logo.jpg
-- BTS performing: Korea.net / Korean Culture and Information Service (Jeon Han), CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:KOCIS_Korea_Mnet_BTS_01_(12986916653).jpg
-- BTS at the White House (2022): The White House, Public domain, https://commons.wikimedia.org/wiki/File:BTS_at_the_White_House_on_May_31,_2022_03.jpg
-- Korean bakery in Koreatown, L.A.: Downtowngal, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Trilingual_sign_8th_Street_Los_Angeles.jpg
-- Earth, day and night (NASA): NASA's Scientific Visualization Studio - USRA/Kel Elkins, University of Maryland/Zhuosen Wang, Leidos/Miguel Román, SSAI, Public domain, https://commons.wikimedia.org/wiki/File:SOS_-_Day-Night_cycle_with_Blue_Marble_and_Black_Marble_Nightlights_(SVS5477_-_day-night_KSC_SOS_stills_00297).png
-- K-pop random play dance, Helsinki (2025): Matthäus Gehägeberg, CC BY 4.0, https://commons.wikimedia.org/wiki/File:K-Pop_Random_Play_Dance_in_Helsinki_2025.jpg
+- Seoul at dusk: Takipoint123, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=107807416
+- Seoul skyline: kallerna, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=126854745
+- Seoul at night: Penmerahpenbiru, CC BY 3.0, https://commons.wikimedia.org/?curid=25406185
+- Earth, day and night: NASA Scientific Visualization Studio, Public domain, https://commons.wikimedia.org/?curid=165453753
+- BTS on stage: Korea.net (Jeon Han), CC BY-SA 2.0, https://commons.wikimedia.org/?curid=31711040
+- Reading a phone at night: Japanexperterna.se, CC BY-SA 2.0, https://commons.wikimedia.org/?curid=47395025
+- Korean class in London: Innovation1029, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=150402630
+- K-pop random play dance, Helsinki (2025): Matthäus Gehägeberg, CC BY 4.0, https://commons.wikimedia.org/?curid=193526845
+- TikTok app: Solen Feyissa, CC BY-SA 2.0, https://commons.wikimedia.org/?curid=94439843
+- Radio: Horacio Cambeiro, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=168379702
+- Man using a phone: Bhullargraphic, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=197221154
+- Road sign in Hangul: hyolee2, CC BY-SA 3.0, https://commons.wikimedia.org/?curid=34202634
+- PSY performing (2012): Korea.net (Jeon Han), CC BY-SA 2.0, https://commons.wikimedia.org/?curid=31714627
+- BTS performing: Korea.net (Jeon Han), CC BY-SA 2.0, https://commons.wikimedia.org/?curid=31711055
+- Concert crowd in Seoul (2012): Korea.net (Jeon Han), CC BY-SA 2.0, https://commons.wikimedia.org/?curid=31702487
+- Seo Taiji (2014): 박경은의 잼있게 살기, CC BY 4.0, https://commons.wikimedia.org/?curid=66114389
+- Newsstand in Beijing (2006): Peter Ashlock, CC BY 2.0, https://commons.wikimedia.org/?curid=18891579
+- BoA (2009): Charlie Nguyen, CC BY 2.0, https://commons.wikimedia.org/?curid=17581863
+- PSY's horse dance (2012): Korea.net (Jeon Han), CC BY-SA 2.0, https://commons.wikimedia.org/?curid=31714624
+- BTS at the White House (2022): The White House, Public domain, https://commons.wikimedia.org/?curid=118782200
+- KPop Demon Hunters directors (2026): Korea.net, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=189584781
+- Korean Air jet: Aeroprints.com, CC BY-SA 3.0, https://commons.wikimedia.org/?curid=32570730
+- People on their phones: Billie Grace Ward, CC BY 2.0, https://commons.wikimedia.org/?curid=95461020
+- Downtown Seoul at night: Evilbish, CC BY-SA 3.0, https://commons.wikimedia.org/?curid=17392881
+- KATSEYE (2024): K-POPIT / TV10, CC BY 3.0, https://commons.wikimedia.org/?curid=152559117
+- Incheon Airport: Kanchi1979, CC BY 2.5, https://commons.wikimedia.org/?curid=1387081
+- Korean bakery in Koreatown, L.A.: Downtowngal, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=121350066
+- Noraebang screen: Pbj1995, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=84426184
+- FIFTY FIFTY (2023): K-POPIT, CC BY 3.0, https://commons.wikimedia.org/?curid=130693400
+- Katy Perry (2012): Liam Mendes, CC BY-SA 2.0, https://commons.wikimedia.org/?curid=21993477
+- KCON Los Angeles (2015): mduangdara, CC BY-SA 2.0, https://commons.wikimedia.org/?curid=44209485
+- Wu-Tang Clan (1990s): MTV UK, CC BY 3.0, https://commons.wikimedia.org/?curid=154791780
+- BTS outside the White House (2022): The White House, Public domain, https://commons.wikimedia.org/?curid=118782206
+- Old TV set: Museu Valencià d'Etnologia, CC BY-SA 4.0, https://commons.wikimedia.org/?curid=150137447
+- Stack of CDs: Shixart1985, CC BY 2.0, https://commons.wikimedia.org/?curid=197871532
+- Family watching a phone: Shixart1985, CC BY 2.0, https://commons.wikimedia.org/?curid=203273593
+- Oxford English Dictionary: Dan (mrpolyonymous), CC BY 2.0, https://commons.wikimedia.org/?curid=40571506
+- Street in Pyongyang (2015): Uri Tours, CC BY-SA 2.0, https://commons.wikimedia.org/?curid=95096158
 
 World map data: Natural Earth (public domain). Sound effects and drawings made for this video.

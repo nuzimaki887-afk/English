@@ -1,22 +1,38 @@
-Source for the K-pop diffusion video
-====================================
-The code that draws, times and builds the video. It's kept here so the video can be rebuilt
-after the re-record. You don't need any of it to watch or present the video.
+Source for the K-pop diffusion video (photo version)
+====================================================
+The code that cuts the voice, lays out the photos, times everything and builds the video.
+It's kept here so the video can be rebuilt. You don't need any of it to watch or present the video.
 
-wb/index5.html, wb/sk.js    the pencil-style scenes and the character rig, drawn in Chromium
-wb/record5.js               renders each scene to video
-wb/script.js                the voiceover beats; the scene visuals are timed to these
-wb/rerecord_script.py       the new script for the re-record (Sai voices both parts)
-wb/assemble6.sh             joins the scenes and mixes the sound effects and voice
-post_render6.sh             builds the class version, the Word scripts and the lesson docs
-voice/                      cuts the best take of each line out of a recording (edit_voice.py, edl.py)
-guide_tools/                the Word scripts, lesson docs, class version and sound effects
-real/build_real.py          the class-only real-footage segment
-mapgen/gen.mjs              the world map
+How the video is built
+1. Voice: voice/ finds the best take of every line in the two recordings, cuts out the stutters and
+   restarts, and lowers Allen's part in pitch (match_takes.py, edl2.py, edit_voice2.py, pitch.py, verify2.py).
+2. Script: wb/script.js lists every line and who says it. Each scene lasts as long as its recorded lines.
+3. Pictures: picks8.json names the photos; guide_tools/make_photos8.py writes wb/photos.js with the credits.
+4. Scenes: wb/parts8/ holds the scenes (scenes_a.js, scenes_b.js, scenes_c.js) and the drawing helpers.
+   wb/parts8/assemble.py joins them into wb/index8.html, which draws the video in Chromium.
+5. Render: wb/record8.js renders each scene; wb/assemble8.sh joins them and mixes the voice and the
+   (quiet) sound effects; guide_tools/build_class8.py adds the real-footage segment for the class version.
+6. Docs: guide_tools/script_doc8.py (voiceover scripts and the YouTube description),
+   guide_tools/make_lesson_docs8.py (lesson plan, guided notes, cue cards, Q&A sheet),
+   final_plan/fill_form8.py (the Final Lesson Plan form), guide_tools/media8.py (the image citations).
+7. publish8.sh copies the finished files into this repository.
 
-Left out on purpose:
-- Voice recordings and clips. They're private and stay off GitHub.
-- The real Seoul and Koreatown footage (Mixkit, class version only).
-- Photos. They're from Wikimedia Commons; the credits are in wb/photos.js and in the video.
+Other files
+wb/sk.js                the two hosts (they only appear at the start and the end)
+wb/worldmap.js          the small world map (made by mapgen/gen.mjs)
+wb/voice.js             the length of every recorded line and a mouth-open curve (no audio)
+wb/thumb8.js            makes thumbnail.jpg
+wb/preview8.js, wb/review8.py   still frames for checking a scene
+guide_tools/commons_fetch2.py   finds freely licensed photos on Wikimedia Commons
+real/build_real.py      the class-only real-footage segment
+wb/photo_pageids.json   Wikimedia Commons page numbers, for the short photo links in the YouTube description
+transcribe.py, vad.py, checkmix.py, fullscan.py   small tools for checking the audio and the render
+verify_final8.py        listens to the finished video and checks every line against the script
+
+Left out on purpose
+- Voice recordings and the cut voice clips. They're private and stay off GitHub.
+- The real Seoul footage (Mixkit, personal use only, class version only).
+- The photo files. They're from Wikimedia Commons; the credits and links are in wb/photos.js,
+  in the video's last screen and in YouTube_Description.txt.
 - Fonts: Patrick Hand (wb/fonts/x.ttf) and Permanent Marker (wb/fonts/marker.woff2), both from Google Fonts.
 - The paper and grain textures, and the Node and Python packages.
