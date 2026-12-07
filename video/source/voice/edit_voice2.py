@@ -1,5 +1,7 @@
-# Cut the best take of every line out of the two recordings into clean, evenly processed clips.
-# Recording A holds Sai's lines. Recording B holds Allen's lines, read by Sai; those get a lower pitch here.
+# Cut the best take of every line out of the recordings into clean, evenly processed clips.
+# Recording A holds Sai's lines. Recording C holds Allen's lines in the voice we use now; it is kept as recorded
+# (only a soft noise gate takes out the room rumble between words). Recording B, an older take of Allen's lines
+# read by Sai, is no longer used; lines cut from B would get a lower pitch here.
 #   wb/aenv/bin/python voice2/edit_voice2.py [label ...]      (run from the scratchpad folder)
 # Writes voice2/clips/<label>.wav, voice2/voice.json, and wb/voice.js + wb/voice.json for the renderer.
 import sys, os, json, wave, subprocess, tempfile, numpy as np
@@ -19,8 +21,9 @@ ALLEN_PITCH = float(os.environ.get("ALLEN_PITCH", "0.77"))      # praat: pitch r
 OUTDIR = os.environ.get("OUTDIR", "voice2/clips")
 
 REC = {}
-for R in "AB":
-    db, x, sr = env(f"voice2/rec{R}48k.wav"); assert sr == SR
+SRC = {"A": "voice2/recA48k.wav", "B": "voice2/recB48k.wav", "C": "voice2/recC48k_gated.wav"}  # C: recC48k.wav after highpass + agate
+for R in sorted({r for r, _ in EDL.values()}):
+    db, x, sr = env(SRC[R]); assert sr == SR
     REC[R] = (db, x.astype(np.float64))
 
 def T(v): return float(str(v).rstrip("x"))
@@ -153,7 +156,7 @@ def process(lbs, tag):
     return {lb: proc[a:b] for lb, (a, b) in spans.items()}, m["input_i"]
 
 done = {}
-for R, tag in (("A", "sai"), ("B", "allen")):
+for R, tag in (("A", "sai"), ("B", "allen_b"), ("C", "allen")):
     lbs = [lb for lb in labels if EDL[lb][0] == R]
     if not lbs: continue
     d, lufs = process(lbs, tag); done.update(d)
@@ -185,6 +188,6 @@ manifest = {lb: manifest[lb] for lb in EDL if lb in manifest}
 if OUTDIR == "voice2/clips": json.dump(manifest, open("voice2/voice.json", "w"))
 if not only and OUTDIR == "voice2/clips":
     json.dump(manifest, open("wb/voice.json", "w"))
-    open("wb/voice.js", "w").write("// Recorded lines (Sai's own, and Allen's read by Sai and lowered): length (s) and a mouth-open curve at 30 fps.\n// Made by voice2/edit_voice2.py.\nconst VOICE = " + json.dumps(manifest) + ";\n")
+    open("wb/voice.js", "w").write("// Recorded lines (Sai's and Allen's): length (s) and a mouth-open curve at 30 fps.\n// Made by voice2/edit_voice2.py.\nconst VOICE = " + json.dumps(manifest) + ";\n")
 for lb in labels: print(f"{lb:20s} {manifest[lb]['dur']:6.2f}s" + (f"   (pauses shortened by {saved[lb]:.2f}s)" if saved[lb] > 0.01 else ""))
 print("total:", round(sum(manifest[lb]["dur"] for lb in labels), 1), "s")

@@ -7,6 +7,7 @@ from docx.oxml.ns import qn
 
 PINK, BLUE, GRAY = RGBColor(0xE0, 0x1E, 0x78), RGBColor(0x2F, 0x7D, 0xE1), RGBColor(0x77, 0x74, 0x88)
 fmt = lambda s: f"{int(s // 60)}:{int(s % 60):02d}"
+fmt_len = lambda s: fmt(round(s))   # a video's length, rounded like the lesson docs
 TITLE = "From Seoul to the World: How K-pop Spread Across the Globe"
 
 def new_doc():
@@ -41,8 +42,8 @@ def build(timing_path, photos_path, out, desc_out=None):
     p = d.add_paragraph(); run(p, "The voices: ", bold=True)
     run(p, "every line below is in the video. ")
     run(p, "Sai's part is pink", color=PINK, bold=True); run(p, " and ")
-    run(p, "Allen's part is blue", color=BLUE, bold=True); run(p, ". Allen's part is pitched lower in editing, so the two parts sound different.")
-    p = d.add_paragraph(); run(p, f"Times show where each line starts in {video} ({fmt(total)} long). The words are written the way they are said in the recording.", color=GRAY, size=11)
+    run(p, "Allen's part is blue", color=BLUE, bold=True); run(p, ".")
+    p = d.add_paragraph(); run(p, f"Times show where each line starts in {video} ({fmt_len(total)} long).", color=GRAY, size=11)
     n = {"SAI": 0, "ALLEN": 0}
     for sc in data:
         clip = sc.get("clip") or f"scene{sc['id']:02d}.mp4"
@@ -61,8 +62,8 @@ def build(timing_path, photos_path, out, desc_out=None):
             p.add_run(smart(b["text"]))
     d.add_page_break(); d.add_heading("How the video was made", 1)
     steps = [
-        ("The recordings", f"There are two recordings: one with Sai's {n['SAI']} lines and one with Allen's {n['ALLEN']} lines. The best take of every line was cut out, so the stutters, restarts and mistakes are gone."),
-        ("Allen's part", "Allen's lines were lowered in pitch in editing so the two parts are easy to tell apart. Nothing was generated: it is the real recording, just deeper."),
+        ("The recordings", f"There are two recordings: one with Sai's lines and one with Allen's lines. This video uses {n['SAI']} of Sai's lines and {n['ALLEN']} of Allen's. The best take of every line was cut out, so the stutters, restarts and mistakes are gone."),
+        ("Allen's part", "Allen's lines come from a separate recording and keep that voice as it was recorded. Only the low room hum between words was cleaned up, and both parts were evened out in volume. Nothing was generated."),
         ("The pictures", "The video is built from real photos (PSY, BTS, Seoul, Koreatown, and more) with a few key words written next to them. The hosts only appear as drawings at the start and the end; the rest of the time a small badge in the corner shows who is talking. Every photo is free to reuse, and the credits are on the last screen."),
         ("Two versions", "The YouTube version is the one to upload. The class version adds about 44 seconds of real video of Seoul and photos of Koreatown after chapter 6. That footage is licensed for personal use only, so the class version stays offline." if not is_class else
                          "This is the class version. It adds about 44 seconds of real video of Seoul and photos of Koreatown after chapter 6. That footage is licensed for personal use only, so don't upload this version: upload the YouTube version instead."),
@@ -91,7 +92,7 @@ def build(timing_path, photos_path, out, desc_out=None):
         d.add_page_break(); d.add_heading("YouTube title and description (copy and paste)", 1)
         for ln in lines: d.add_paragraph(ln)
     d.core_properties.title = "Voiceover Script: " + TITLE; d.core_properties.author = "Sai Htoo and Allen Fayson"
-    d.save(out); print("saved", out, "| Sai lines", n["SAI"], "| Allen lines", n["ALLEN"], "| length", fmt(total))
+    d.save(out); print("saved", out, "| Sai lines", n["SAI"], "| Allen lines", n["ALLEN"], "| length", fmt_len(total))
 
 if __name__ == "__main__":
     build(*sys.argv[1:5])

@@ -24,7 +24,7 @@ cp "$WB"/index8.html "$WB"/sk.js "$WB"/worldmap.js "$WB"/script.js "$WB"/photos.
 cp "$WB"/parts8/helpers.js "$WB"/parts8/scenehelpers.js "$WB"/parts8/ui.js "$WB"/parts8/ui2.js "$WB"/parts8/scenes_a.js "$WB"/parts8/scenes_b.js "$WB"/parts8/scenes_c.js \
    "$WB"/parts8/thumb.js "$WB"/parts8/assemble.py "$S/wb/parts8/"
 cp "$SP"/voice2/edl2.py "$SP"/voice2/edit_voice2.py "$SP"/voice2/match_takes.py "$SP"/voice2/islands.py "$SP"/voice2/island_stt.py "$SP"/voice2/pitch.py "$SP"/voice2/measure_pitch.py \
-   "$SP"/voice2/verify2.py "$SP"/voice2/voice_mix.py "$S/voice/"
+   "$SP"/voice2/verify2.py "$SP"/voice2/voice_mix.py "$SP"/voice3/gate.py "$S/voice/"
 cp "$SP"/transcribe.py "$SP"/vad.py "$SP"/checkmix.py "$SP"/fullscan.py "$SP"/verify_final8.py "$SP"/publish8.sh "$S/"
 cp "$SP"/guide_tools/build_class8.py "$SP"/guide_tools/script_doc8.py "$SP"/guide_tools/make_lesson_docs8.py "$SP"/guide_tools/media8.py "$SP"/guide_tools/commons_fetch2.py \
    "$SP"/guide_tools/make_photos8.py "$SP"/guide_tools/sfx_mix.py "$S/guide_tools/"

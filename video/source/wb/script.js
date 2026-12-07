@@ -1,5 +1,5 @@
 // The voiceover script. Each scene is a list of beats: [speaker, line, fixed seconds (0 = as long as the clip), recorded clip].
-// Every line is recorded: Sai reads both parts, and Allen's lines are lowered in editing (voice.js / voice.json).
+// Every line is recorded. Sai's lines and Allen's lines come from separate recordings (voice.js / voice.json).
 // Visuals are timed to these beats. Made by make_script8.py from rerecord_script.py.
 const VOICE_DATA = (typeof VOICE !== "undefined") ? VOICE : (typeof require !== "undefined" ? (() => { try { return require("./voice.json"); } catch (e) { return {}; } })() : {});
 const SCRIPT = [
@@ -17,11 +17,11 @@ const SCRIPT = [
 		["ALLEN", "And describe how K-pop is changing cultures around the world.", 0, "al_describe"],
 	] },
 	{ id: 3, title: "The hook", beats: [
-		["ALLEN", "K-pop is everywhere right now. It's on TikTok, on the radio, and in our playlists.", 0, "al_everywhere"],
+		["ALLEN", "K-pop is everywhere right now. It's on TikTok, on the radio, and in our playlist.", 0, "al_everywhere"],
 		["SAI", "Lots of people our age listen to K-pop, even though most of the songs are in Korean.", 0, "age2"],
 		["ALLEN", "In 2012, \"Gangnam Style\" by PSY became the first YouTube video to hit one billion views.", 0, "al_gangnam"],
 		["SAI", "In 2020, \"Dynamite\" by BTS debuted at number one on the Billboard Hot 100.", 0, "dynamite_hot100b"],
-		["ALLEN", "By 2023, there were about 225 million Korean Wave fans around the world.", 0, "al_fans"],
+		["ALLEN", "And by 2023, there were about 225 million Korean Wave fans around the world.", 0, "al_fans"],
 		["SAI", "Geographers call this kind of spread diffusion.", 0, "geographers"],
 	] },
 	{ id: 4, title: "The timeline", beats: [
@@ -50,7 +50,7 @@ const SCRIPT = [
 	{ id: 7, title: "Contagious", beats: [
 		["ALLEN", "Type two: contagious. The key word is viral.", 0, "al_type2"],
 		["SAI", "One person shares it, then their friends share it, and it keeps spreading.", 0, "share_chain"],
-		["ALLEN", "People sent \"Gangnam Style\" to their friends and copied the horse dance. It hit a billion views in 159 days.", 0, "al_horse_dance"],
+		["ALLEN", "People sent \"Gangnam Style\" to their friends and copied the horse dance.", 0, "al_horse_dance"],
 		["SAI", "In 2023, a sped-up clip of \"Cupid\" by FIFTY FIFTY spread on TikTok. This song reached number 17 on the Billboard Hot 100, even though the group was brand new.", 0, "cupid2"],
 		["ALLEN", "Fans helped too. They shared clips, translated lyrics, and taught each other the dances.", 0, "al_fans_helped"],
 		["SAI", "And online, you can catch a trend from someone thousands of miles away.", 0, "online"],
@@ -77,7 +77,7 @@ const SCRIPT = [
 		["SAI", "\"Dynamite\" got over 100 million YouTube views in its first 24 hours.", 0, "dynamite_24h2"],
 	] },
 	{ id: 11, title: "Time-space convergence", beats: [
-		["ALLEN", "That's called time-space convergence. Better technology makes ideas spread faster, so faraway places feel closer.", 0, "al_tsc"],
+		["ALLEN", "That's called time-space convergence. Better technology makes ideas travel faster, so faraway places feel closer.", 0, "al_tsc"],
 		["SAI", "Faster: \"Gangnam Style\" took about 159 days to reach a billion views. \"Dynamite\" got over 100 million in one day.", 0, "faster2"],
 		["ALLEN", "Farther: in 2019, about 89 percent of K-pop's YouTube views came from outside South Korea.", 0, "al_farther"],
 		["SAI", "So only about one in ten views came from the hearth.", 0, "one_in_ten2"],
@@ -90,7 +90,7 @@ const SCRIPT = [
 	] },
 	{ id: 13, title: "Wrap-up", beats: [
 		["ALLEN", "To sum up: K-pop used every type of diffusion, and the internet sped it all up.", 0, "al_sum_up"],
-		["ALLEN", "So the culture is changing both ways. It brings people together, but it also makes some places push back.", 0, "al_culture_both"],
+		["ALLEN", "So culture is changing both ways. It brings people together, but it also makes some places push back.", 0, "al_culture_both"],
 		["ALLEN", "Thanks for watching! I'm Allen...", 0, "al_thanks"],
 		["SAI", "...I'm Sai.", 0, "signoff_sai"],
 		["ALLEN", "See you next time!", 0, "al_see_you"],
@@ -108,7 +108,7 @@ const REAL_SEGMENT = [
 	["SAI", "Now we're in Koreatown, Los Angeles, about six thousand miles away.", 26.8, "real_la"],
 	["ALLEN", "Look at all the Korean signs in an American city.", 31.0, "al_real_signs"],
 	["SAI", "This bakery sign uses three languages: Korean, English, and Spanish.", 35.6, "real_bakery"],
-	["ALLEN", "That's relocation diffusion. Same culture, new place.", 40.2, "al_real_relocation"],
+	["ALLEN", "That's relocation diffusion. Same culture, new place.", 39.5, "al_real_relocation"],
 ];
 
 const TONES = {};  // every line is recorded now, so there are no delivery notes

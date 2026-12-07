@@ -4,8 +4,10 @@ The code that cuts the voice, lays out the photos, times everything and builds t
 It's kept here so the video can be rebuilt. You don't need any of it to watch or present the video.
 
 How the video is built
-1. Voice: voice/ finds the best take of every line in the two recordings, cuts out the stutters and
-   restarts, and lowers Allen's part in pitch (match_takes.py, edl2.py, edit_voice2.py, pitch.py, verify2.py).
+1. Voice: voice/ finds the best take of every line in the recordings (A: Sai's lines, C: Allen's lines),
+   cuts out the stutters and restarts, and evens out the sound (match_takes.py, edl2.py, edit_voice2.py,
+   verify2.py). gate.py takes the low room hum out of recording C between words; Allen's voice is kept as
+   recorded. An older take of Allen's lines (recording B, lowered with pitch.py) is no longer used.
 2. Script: wb/script.js lists every line and who says it. Each scene lasts as long as its recorded lines.
 3. Pictures: picks8.json names the photos; guide_tools/make_photos8.py writes wb/photos.js with the credits.
 4. Scenes: wb/parts8/ holds the scenes (scenes_a.js, scenes_b.js, scenes_c.js) and the drawing helpers.

@@ -1,11 +1,11 @@
 # Transcribe each speech island on its own (accurate text and times per phrase, even where takes pile up).
-#   stt/bin/python voice2/island_stt.py A|B model
-import json, sys, wave, numpy as np
+#   stt/bin/python voice2/island_stt.py A|B|C model      (THR=-47 for C: it has light background hiss, not silence)
+import json, os, sys, wave, numpy as np
 from faster_whisper import WhisperModel
 sys.path.insert(0, ".")
 from vad import env
 R, model = sys.argv[1], sys.argv[2]
-THR, GAP = -52, 0.18
+THR, GAP = float(os.environ.get("THR", -52)), float(os.environ.get("GAP", 0.18))
 db, x, sr = env(f"voice2/rec{R}48k.wav")
 on = db > THR; runs = []; i = 0
 while i < len(on):

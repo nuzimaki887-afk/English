@@ -72,7 +72,7 @@ SCENES[4] = (B) => {
 	});
 	clearAt(B(1) - 0.4, first);
 	const cards = [[B(1), "seo_taiji", "Seo Taiji", "1992", "Seo Taiji and Boys:\nhip-hop + Korean pop"], [B(2), "newspaper", "a newsstand in Beijing", "1999", "named the\n\"Korean Wave\""], [B(2) + 4.1, "boa", "BoA", "2002", "#1 in Japan"],
-		[B(3) + 1.3, "psy_dance", "PSY", "2012", "\"Gangnam Style\""], [B(3) + 2.7, "bts_wh", "BTS", "2020", "\"Dynamite\""], [B(3) + 4.3, "netflix", "the movie's directors", "2025", "KPop Demon Hunters:\nNetflix's most-watched"]];
+		[B(3) + 1.5, "psy_dance", "PSY", "2012", "\"Gangnam Style\""], [B(3) + 2.9, "bts_wh", "BTS", "2020", "\"Dynamite\""], [B(3) + 4.6, "netflix", "the movie's directors", "2025", "KPop Demon Hunters:\nNetflix's most-watched"]];
 	S.d(B(1) - 0.1, line(50, 372, 1230, 372, { strokeWidth: 3 }), 0.6, { quiet: true });
 	cards.forEach(([t, key, cap2, yr, note], i) => {
 		const x = 46 + i * 200, cx = x + 96;

@@ -1,4 +1,5 @@
-# Edit list for the re-record. label -> (recording, pieces). Recording A = Sai's lines, B = Allen's lines.
+# Edit list. label -> (recording, pieces). Recording A = Sai's lines, C = Allen's lines (the new voice).
+# Recording B (Allen's lines read by Sai in a lower voice) is no longer used; its cuts are kept in EDL_B below.
 # A piece is (start, end) in seconds; "x" after a time = exact cut inside continuous speech.
 # Where a line was read more than once, this is the last full take.
 EDL = {
@@ -39,7 +40,48 @@ EDL = {
     "playlist2":         ("A", [(241.88, 244.55)]),
     "language2":         ("A", [(257.64, 266.47)]),      # last of many tries
     "signoff_sai":       ("A", [(266.74, 267.26)]),
-    # ---- Allen (recording B, Sai in a lower voice) ----
+    # ---- Allen (recording C: the new voice, kept as recorded) ----
+    "al_welcome":         ("C", [(4.13, 7.70)]),
+    "al_topics":          ("C", [(8.28, 13.53)]),
+    "al_explain":         ("C", [(16.17, 18.74)]),
+    "al_describe":        ("C", [(19.26, 22.26)]),
+    "al_everywhere":      ("C", [(24.64, 29.20)]),
+    "al_gangnam":         ("C", [(29.77, 36.54)]),
+    "al_fans":            ("C", [(37.64, 43.29)]),
+    "al_1992":            ("C", [(45.48, 53.91)]),
+    "al_internet":        ("C", [(54.92, 62.57)]),
+    "al_two_kinds":       ("C", [(64.64, 66.30)]),
+    "al_expansion":       ("C", [(67.08, 73.57)]),
+    "al_contagious_def":  ("C", [(74.70, 77.29)]),
+    "al_stimulus_def":    ("C", [(78.51, 82.41)]),
+    "al_seven_million":   ("C", [(85.09, 91.64)]),
+    "al_spot_relocation": ("C", [(93.76, 97.07)]),
+    "al_real_screens":    ("C", [(101.48, 106.62)]),
+    "al_real_stream":     ("C", [(107.44, 111.37)]),
+    "al_real_signs":      ("C", [(112.65, 115.23)]),
+    "al_real_relocation": ("C", [(116.90, 120.90)]),
+    "al_type2":           ("C", [(123.12, 126.77)]),
+    "al_horse_dance":     ("C", [(139.49, 143.18)]),   # only the first sentence was read; it ends here
+    "al_fans_helped":     ("C", [("150.86x", 156.19)]),   # starts after a breath
+    "al_katy":            ("C", [(158.56, 165.48)]),
+    "al_both":            ("C", [(166.00, "169.29x")]),   # ends before "stimulus" (the next heading)
+    "al_type4":           ("C", [(170.86, 175.28)]),
+    "al_started":         ("C", [(176.60, 182.88)]),
+    "al_english":         ("C", [(184.11, 187.76)]),   # starts at "BTS" (the "and" before it is too quiet)
+    "al_topic36":         ("C", [(193.62, 197.70)]),
+    "al_same_time":       ("C", [(223.59, 229.89)]),   # third try
+    "al_tsc":             ("C", [(237.56, 244.27)]),   # second try
+    "al_farther":         ("C", [(262.15, 270.35)]),   # fourth try
+    "al_convergence":     ("C", [(274.24, 284.47)]),
+    "al_divergence":      ("C", [(295.94, 311.39)]),   # second try
+    "al_sum_up":          ("C", [(314.37, 319.69)]),
+    "al_culture_both":    ("C", [(320.08, 325.80)]),
+    "al_thanks":          ("C", [(327.00, 329.07)]),
+    "al_see_you":         ("C", [(330.08, 331.07)]),
+}
+
+# The earlier cuts of Allen's lines from recording B (Sai in a lower voice), kept for reference.
+EDL_B = {
     "al_welcome":        ("B", [(6.01, 10.03)]),
     "al_topics":         ("B", [(10.33, 15.42)]),
     "al_explain":        ("B", [(15.90, 18.89)]),

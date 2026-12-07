@@ -9,17 +9,15 @@ from rerecord_script import SCENES
 SPOKEN = {
     "relocation_def": "Relocation: people move and bring their own culture with them.",
     "cupid2": "In 2023, a sped-up clip of \"Cupid\" by FIFTY FIFTY spread on TikTok. This song reached number 17 on the Billboard Hot 100, even though the group was brand new.",
-    "al_fans": "By 2023, there were about 225 million Korean Wave fans around the world.",
-    "al_horse_dance": "People sent \"Gangnam Style\" to their friends and copied the horse dance. It hit a billion views in 159 days.",
+    "al_everywhere": "K-pop is everywhere right now. It's on TikTok, on the radio, and in our playlist.",
+    "al_horse_dance": "People sent \"Gangnam Style\" to their friends and copied the horse dance.",
     "al_english": "BTS recorded \"Dynamite\" all in English to reach the world.",
-    "al_tsc": "That's called time-space convergence. Better technology makes ideas spread faster, so faraway places feel closer.",
-    "al_culture_both": "So the culture is changing both ways. It brings people together, but it also makes some places push back.",
 }
-REAL_AT = [0.3, 5.9, 12.0, 19.0, 26.8, 31.0, 35.6, 40.2]   # seconds into the real-footage segment
+REAL_AT = [0.3, 5.9, 12.0, 19.0, 26.8, 31.0, 35.6, 39.5]   # seconds into the real-footage segment (the last line ends by 43.6 s)
 J = lambda s: json.dumps(s, ensure_ascii=False)
 
 out = ['// The voiceover script. Each scene is a list of beats: [speaker, line, fixed seconds (0 = as long as the clip), recorded clip].',
-       '// Every line is recorded: Sai reads both parts, and Allen\'s lines are lowered in editing (voice.js / voice.json).',
+       '// Every line is recorded. Sai\'s lines and Allen\'s lines come from separate recordings (voice.js / voice.json).',
        '// Visuals are timed to these beats. Made by make_script8.py from rerecord_script.py.',
        'const VOICE_DATA = (typeof VOICE !== "undefined") ? VOICE : (typeof require !== "undefined" ? (() => { try { return require("./voice.json"); } catch (e) { return {}; } })() : {});',
        'const SCRIPT = [', '\t{ id: 0, title: "Title", beats: [], fixed: 6 },']
