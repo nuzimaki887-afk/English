@@ -16,7 +16,7 @@ How the video is built
    (quiet) sound effects; guide_tools/build_class8.py adds the real-footage segment for the class version.
 6. Docs: guide_tools/script_doc8.py (voiceover scripts and the YouTube description),
    guide_tools/make_lesson_docs8.py (lesson plan, guided notes, cue cards, Q&A sheet),
-   final_plan/fill_form8.py (the Final Lesson Plan form), guide_tools/media8.py (the image citations).
+   final_plan/fill_form9.py (the Final Lesson Plan form, short version), guide_tools/media8.py (the image citations).
 7. publish8.sh copies the finished files into this repository.
 
 Other files

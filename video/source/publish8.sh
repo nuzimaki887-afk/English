@@ -15,7 +15,7 @@ cp "$WB/final8/thumbnail.jpg" "$R/video/thumbnail.jpg"
 cp "$SP/docs8/Voiceover_Script_Sai_and_Allen.docx" "$SP/docs8/Voiceover_Script_CLASS_VERSION.docx" "$SP/docs8/YouTube_Description.txt" "$R/video/"
 # --- lesson docs ---
 cp "$SP"/lesson8/*.docx "$R/lesson_plan/"
-cp "$SP/final_plan/filled8.docx" "$R/Hser_Sai_Htoo_-_Final_Lesson_Plan_FILLED.docx"
+cp "$SP/final_plan/filled9.docx" "$R/Hser_Sai_Htoo_-_Final_Lesson_Plan_FILLED.docx"
 # --- source: code only (no recordings, no voice clips, no photos, no footage) ---
 S=$R/video/source
 rm -rf "$S"; mkdir -p "$S/wb/parts8" "$S/voice" "$S/guide_tools" "$S/real" "$S/mapgen" "$S/final_plan"
@@ -31,6 +31,6 @@ cp "$SP"/guide_tools/build_class8.py "$SP"/guide_tools/script_doc8.py "$SP"/guid
 cp "$SP"/picks8.json "$S/"
 cp "$SP"/real/build_real.py "$S/real/"
 cp "$SP"/mapgen/gen.mjs "$SP"/mapgen/package.json "$S/mapgen/"
-cp "$SP"/final_plan/fill_form8.py "$S/final_plan/"
+cp "$SP"/final_plan/fill_form9.py "$S/final_plan/"
 cp "$SP"/source_README8.txt "$S/README.txt"
 echo "published"; find "$R/video" -type f | sort | sed "s|$R/||" | head -100
